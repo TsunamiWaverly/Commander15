@@ -324,6 +324,9 @@ footer a{color:inherit}
       <button id="deckIdeas" class="ghost" type="button" hidden>Ideas</button>
       <button id="deckCmdrBtn" class="ghost" type="button">Set commander</button>
     </div>
+    <div class="field"><label for="conspSel">Conspiracy (secondary commander slot)</label>
+      <select id="conspSel"></select>
+      <span id="conspTools"></span></div>
     <div class="sumrow"><b id="deckSumText">0 / 100</b><span class="status">cards, commander included</span></div>
     <div class="bar-track"><div class="bar-fill" id="deckFill"></div></div>
     <div id="deckIssues" class="issues" aria-live="polite"></div>
@@ -498,7 +501,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrBtn:$('deckCmdrBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrBtn:$('deckCmdrBtn'), conspSel:$('conspSel'), conspTools:$('conspTools'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -1263,6 +1266,25 @@ footer a{color:inherit}
     ensureDeck(); renderBadge();
   }
   function qtyOf(oid) { return active().cards[oid] || 0; }
+  // Conspiracy slot: d.consp = oracle id. It sits in the command zone beside the commander, so it is not one of the 100 cards.
+  const conspCard = () => { const d = active(); return d.consp ? (idx.get(d.consp) || null) : null; };
+  let conspList = null, conspFor = null;
+  function conspiracies() {
+    if (conspFor !== cards) { conspFor = cards; conspList = cards.filter(c => c.ty.includes('conspiracy')).sort((a, b) => a.nm < b.nm ? -1 : a.nm > b.nm ? 1 : 0); }
+    return conspList;
+  }
+  function setConsp(oid) {
+    const d = active();
+    if (!oid) delete d.consp;
+    else { d.consp = oid; delete d.cards[oid]; if (d.maybe) delete d.maybe[oid]; }
+    afterDeckChange();
+  }
+  function renderConsp() {
+    const d = active(), list = conspiracies(), cur = d.consp || '';
+    el.conspSel.innerHTML = '<option value="">' + (list.length ? 'None' : 'Download the card list first') + '</option>' + list.map(c => '<option value="' + esc(c.i) + '"' + (c.i === cur ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('');
+    const c = conspCard();
+    el.conspTools.innerHTML = c ? '<button class="linkbtn" type="button" data-v="' + esc(c.i) + '">View card</button> ' + printBtn(c.i) : '';
+  }
   // Maybe board: d.maybe = {oracleId: true}. Never counted in the deck total, issues, owned or buy lists.
   const isMaybe = oid => !!(active().maybe && active().maybe[oid]);
   const maybeCount = () => { const m = active().maybe || {}; let n = 0; for (const k in m) if (!idx.size || idx.has(k)) n++; return n; };
@@ -1270,6 +1292,7 @@ footer a{color:inherit}
     const d = active(); d.maybe = d.maybe || {};
     if (d.maybe[c.i]) { delete d.maybe[c.i]; afterDeckChange(); return toast('Removed ' + c.n + ' from maybe board'); }
     if (cmdrCard && c === cmdrCard) return toast('That is your commander');
+    if (c.i === d.consp) return toast('That is in your conspiracy slot');
     if (d.cards[c.i]) return toast(c.n + ' is already in your deck');
     d.maybe[c.i] = true; afterDeckChange(); toast('Maybe board: ' + c.n + ' (' + maybeCount() + ')');
   }
@@ -1320,6 +1343,7 @@ footer a{color:inherit}
     const d = active(), own = d.own || {}, out = [];
     const add = (c, q) => { const have = Math.min(q, own[c.i] || 0); out.push({ c, q, have, need: q - have }); };
     if (cmdrCard) add(cmdrCard, 1);
+    const cs = conspCard(); if (cs) add(cs, 1);
     for (const k in d.cards) { const c = idx.get(k); if (c) add(c, d.cards[k]); }
     return out;
   }
@@ -1433,6 +1457,7 @@ footer a{color:inherit}
   function toggleCard(c) {
     const d = active(), q = d.cards[c.i] || 0;
     if (cmdrCard && c === cmdrCard) return toast('That is your commander');
+    if (c.i === d.consp) return toast('That is in your conspiracy slot');
     if (cmdrCard && (c.b & ~cmdrCard.b)) return toast('Outside your commander’s colors');
     let msg;
     if (d.maybe) delete d.maybe[c.i];
@@ -1495,6 +1520,7 @@ footer a{color:inherit}
     el.deckCmdrCI.innerHTML = cmdrCard ? ciPills(cmdrCard.ci) : '';
     el.deckCmdrBtn.textContent = cmdrCard ? 'Change' : 'Set commander';
     el.deckIdeas.hidden = !cmdrCard;
+    renderConsp();
     el.deckSumText.textContent = total + ' / 100';
     el.deckFill.style.width = Math.min(100, total) + '%';
     const issues = deckIssues();
@@ -1513,6 +1539,8 @@ footer a{color:inherit}
     for (const e of entries) { const g = groupOf(e.c); (by[g] = by[g] || []).push(e); }
     let html = '';
     if (cmdrCard) { const hv = Math.min(1, own[cmdrCard.i] || 0); html += '<h3 class="gh">Commander<span>1</span></h3><ul class="dl"><li class="drow' + (hv ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + esc(cmdrCard.i) + '">' + esc(cmdrCard.n) + '</button>' + printBtn(cmdrCard.i) + '</span><span class="cost">' + syms(cmdrCard.mc) + '</span>' + ownBtn(cmdrCard.i, hv, 1) + '</li></ul>'; }
+    const cs = conspCard();
+    if (cs) { const hv = Math.min(1, own[cs.i] || 0); html += '<h3 class="gh">Conspiracy<span>1</span></h3><ul class="dl"><li class="drow' + (hv ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + esc(cs.i) + '">' + esc(cs.n) + '</button>' + printBtn(cs.i) + '</span><span class="cost">' + syms(cs.mc) + '</span>' + ownBtn(cs.i, hv, 1) + '</li></ul>'; }
     for (const g of GROUPS) {
       const list = by[g]; if (!list) continue;
       list.sort((a, b) => a.c.cmc - b.c.cmc || (a.c.nm < b.c.nm ? -1 : 1));
@@ -1560,16 +1588,17 @@ footer a{color:inherit}
     const lines = cmdrCard ? ['1 ' + cmdrCard.n] : [];
     for (const [n, q] of items) lines.push(q + ' ' + n);
     const mb = []; for (const k in (d.maybe || {})) { const c = idx.get(k); if (c) mb.push(c.n); }
+    const cs = conspCard(); if (cs) lines.push('', 'Conspiracy', '1 ' + cs.n);
     if (mb.length) { lines.push('', 'Maybeboard'); mb.sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).forEach(n => lines.push('1 ' + n)); }
     return lines.join('\n');
   }
   function importText(text) {
-    const d = active(); let added = 0, side = 0, maybe = 0, newCmdr = ''; const miss = [];
+    const d = active(); let added = 0, side = 0, maybe = 0, consp = 0, newCmdr = ''; const miss = [];
     let section = 'main';
     for (const raw of text.split(/\r?\n/)) {
       const line = raw.trim();
       if (!line || /^(\/\/|#)/.test(line)) continue;
-      const h = line.match(/^(sideboard|maybeboard|commander|companion|deck|mainboard)s?:?$/i);
+      const h = line.match(/^(sideboard|maybeboard|conspiracy|commander|companion|deck|mainboard)s?:?$/i);
       if (h) { section = h[1].toLowerCase(); continue; }
       const m = line.match(/^(\d+)\s*x?\s+(.+)$/i);
       const q = m ? parseInt(m[1], 10) : 1;
@@ -1579,12 +1608,13 @@ footer a{color:inherit}
       if (section === 'maybeboard') { if (c && !(cmdrCard && c === cmdrCard) && !d.cards[c.i]) { d.maybe = d.maybe || {}; d.maybe[c.i] = true; maybe++; } else side += q; continue; }
       if (!c) { miss.push(name); continue; }
       if (cmdrCard && c === cmdrCard) continue;
+      if (section === 'conspiracy') { if (c.ty.includes('conspiracy')) { d.consp = c.i; delete d.cards[c.i]; if (d.maybe) delete d.maybe[c.i]; consp++; } else miss.push(name); continue; }
       if (section === 'commander' && !cmdrCard && !newCmdr && c.cm) { newCmdr = c.i; continue; }
       if (c.un) { d.cards[c.i] = (d.cards[c.i] || 0) + q; added += q; } else { d.cards[c.i] = 1; added += 1; }
     }
     if (newCmdr) setCmdr(newCmdr);
     afterDeckChange();
-    return { added, miss, side, maybe };
+    return { added, miss, side, maybe, consp };
   }
 
   /* ---------- wiring ---------- */
@@ -1686,6 +1716,7 @@ footer a{color:inherit}
     el.deckNew.addEventListener('click', newDeck);
     el.deckDel.addEventListener('click', deleteDeck);
     el.deckCmdrBtn.addEventListener('click', openPicker);
+    el.conspSel.addEventListener('change', () => setConsp(el.conspSel.value));
     el.deckName.addEventListener('input', () => {
       active().name = el.deckName.value;
       const o = el.deckSel.querySelector('option:checked'); if (o) o.textContent = el.deckName.value || 'Untitled';
@@ -1724,6 +1755,7 @@ footer a{color:inherit}
       if (!cards.length) { el.ioMsg.textContent = 'Download the card list first (Data button).'; return; }
       const r = importText(el.ioText.value);
       el.ioMsg.textContent = 'Added ' + r.added + ' card' + (r.added === 1 ? '' : 's') + '.' +
+        (r.consp ? ' Set the conspiracy slot.' : '') +
         (r.maybe ? ' Added ' + r.maybe + ' to the maybe board.' : '') +
         (r.side ? ' Skipped ' + r.side + ' sideboard card' + (r.side === 1 ? '' : 's') + '.' : '') +
         (r.miss.length ? ' Not in this format: ' + r.miss.join('; ') : '');

@@ -118,3 +118,6 @@ TCGplayer note: Scryfall collector numbers with symbols (for example `325★`) a
 
 ## Maybe board
 Cards you're considering but haven't committed to. Tap the ☆ beside the + on any search result or Ideas row to put a card on the maybe board (★ means it's there; tap again to remove). In the deck sheet the maybe board is listed under the deck with **To deck** and ✕ buttons, and every deck row has a **Maybe** button to bench a card. Maybe cards never count toward the 100, the issues list, the mana curve, the owned checklist or the buy lists. Adding a card to the deck takes it off the maybe board. Export adds a `Maybeboard` section, and importing a list with a `Maybeboard` header fills the board. Each deck has its own maybe board.
+
+## Conspiracy slot
+Every deck has a second command-zone slot for a Conspiracy. In the deck sheet, pick one from the "Conspiracy (secondary commander slot)" menu (it lists every Conspiracy card in the downloaded data, even though they are not Commander-legal). It sits beside your commander, so it is **not** one of the 100 cards and has no color-identity restriction. It appears in its own "Conspiracy" group with an Own button and printing choice, and is included in the owned checklist and the buy list. Each deck keeps its own pick. Export adds a `Conspiracy` section, and importing a list with a `Conspiracy` header sets the slot.
