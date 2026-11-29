@@ -210,6 +210,7 @@ footer a{color:inherit}
 .own.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .own.part{border-color:var(--accent);color:var(--accent)}
 .drow.have .dn .linkbtn{opacity:.55}
+.ztools{display:inline-flex;align-items:center;gap:8px}
 .qb{width:40px;height:40px;border:0;background:none;font-size:1.1rem;color:var(--muted);border-radius:8px}
 .qn{min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
 .io{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -237,6 +238,15 @@ footer a{color:inherit}
       <button id="cmdrIdeas" class="ghost" type="button">Ideas</button>
       <button id="cmdrChange" class="ghost" type="button">Change</button>
       <button id="cmdrClear" class="ghost" type="button" aria-label="Remove commander">✕</button>
+    </div>
+  </div>
+  <div class="cmdr" id="conspRow">
+    <button id="conspSet" class="ghost" type="button">Set conspiracy</button>
+    <div class="cmdr-info" id="conspInfo" hidden>
+      <button id="conspView" class="thumbbtn" type="button" aria-label="View the conspiracy card full size"><img class="cthumb" id="conspImg" alt=""></button>
+      <span class="cmdr-txt" data-view="consp"><b id="conspName"></b><span class="cmdr-oracle" id="conspText"></span><span id="conspSub">Conspiracy slot</span></span>
+      <button id="conspChange" class="ghost" type="button">Change</button>
+      <button id="conspClear" class="ghost" type="button" aria-label="Remove conspiracy">✕</button>
     </div>
   </div>
   <div class="chips" id="ciChips" role="group" aria-label="Commander color identity">
@@ -319,14 +329,19 @@ footer a{color:inherit}
   </div>
   <div class="deck-scroll">
     <div class="field"><label for="deckName">Deck name</label><input id="deckName" type="text" maxlength="60" autocomplete="off"></div>
+    <div id="deckZone" style="display:grid;gap:8px">
     <div class="cmdr-info">
       <span class="cmdr-txt" data-view="cmdr"><b id="deckCmdrName"></b><span id="deckCmdrCI"></span></span>
+      <span id="deckCmdrTools" class="ztools"></span>
       <button id="deckIdeas" class="ghost" type="button" hidden>Ideas</button>
       <button id="deckCmdrBtn" class="ghost" type="button">Set commander</button>
     </div>
-    <div class="field"><label for="conspSel">Conspiracy (secondary commander slot)</label>
-      <select id="conspSel"></select>
-      <span id="conspTools"></span></div>
+    <div class="cmdr-info">
+      <span class="cmdr-txt" data-view="consp"><b id="deckConspName"></b><span id="deckConspText" class="cmdr-oracle"></span></span>
+      <span id="conspTools" class="ztools"></span>
+      <button id="deckConspBtn" class="ghost" type="button">Set conspiracy</button>
+    </div>
+    </div>
     <div class="sumrow"><b id="deckSumText">0 / 100</b><span class="status">cards, commander included</span></div>
     <div class="bar-track"><div class="bar-fill" id="deckFill"></div></div>
     <div id="deckIssues" class="issues" aria-live="polite"></div>
@@ -501,7 +516,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrBtn:$('deckCmdrBtn'), conspSel:$('conspSel'), conspTools:$('conspTools'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -921,6 +936,7 @@ footer a{color:inherit}
     const c = cmdrCard;
     el.cmdrSet.hidden = !!c; el.cmdrInfo.hidden = !c; el.ciField.hidden = !!c;
     el.ciChips.querySelectorAll('.chip.c').forEach(b => { b.hidden = !!c; });
+    renderConsp();
     if (!c) return;
     if (pr(c).im) el.cmdrImg.src = IMG_BASE + 'normal/' + pr(c).im; else el.cmdrImg.removeAttribute('src');
     el.cmdrText.innerHTML = syms(c.o || '');
@@ -1008,7 +1024,14 @@ footer a{color:inherit}
     if (c.tb == null) { const t = norm(c.o); c.tb = THEMES.reduce((b, th, i) => ((th[1] instanceof RegExp ? th[1].test(t) : th[1](c, t)) ? b | (1 << i) : b), 0); }
     return c.tb;
   }
+  let pickMode = 'cmdr'; // 'cmdr' or 'consp' (the same sheet chooses either slot)
+  function pickConsp() {
+    const terms = parseQuery(el.pickQ.value), out = []; pkHidden = 0;
+    for (const c of conspiracies()) { if (terms.every(t => c.h.includes(t.t) !== t.neg)) out.push(c); }
+    return out;
+  }
   function pickMatches() {
+    if (pickMode === 'consp') return pickConsp();
     const terms = parseQuery(el.pickQ.value);
     const hasCI = pk.ci.size > 0, mask = bitsOf([...pk.ci].join(''));
     let tmask = 0; pk.themes.forEach(i => { tmask |= 1 << i; });
@@ -1044,7 +1067,7 @@ footer a{color:inherit}
   }
   function renderPick() {
     pkView = pickMatches(); pkShown = 0;
-    el.pickHint.textContent = fmt(pkView.length) + ' possible commanders' + (pkHidden ? ' (' + fmt(pkHidden) + ' not legal hidden; show them under Filters)' : '');
+    el.pickHint.textContent = pickMode === 'consp' ? fmt(pkView.length) + ' conspiracies' : fmt(pkView.length) + ' possible commanders' + (pkHidden ? ' (' + fmt(pkHidden) + ' not legal hidden; show them under Filters)' : '');
     el.pickList.innerHTML = '';
     appendPick();
     renderRefine();
@@ -1059,13 +1082,19 @@ footer a{color:inherit}
     el.pickList.insertAdjacentHTML('beforeend', list.map(c =>
       '<li class="pickrow">' + (pr(c).im ? '<button class="pthumb" type="button" data-v="' + esc(c.i) + '" aria-label="View ' + esc(c.n) + ' full size"><img loading="lazy" alt="" src="' + IMG_BASE + 'small/' + esc(pr(c).im) + '"></button>' : '') +
       '<button class="pick" type="button" data-i="' + esc(c.i) + '"><span class="body"><span class="name">' + esc(c.n) + '</span>' +
-      '<span class="type">' + esc(c.t) + '</span>' + '</span>' +
+      '<span class="type">' + (pickMode === 'consp' ? esc((c.o || '').replace(/\n/g, ' ')) : esc(c.t)) + '</span>' + '</span>' +
+      (pickMode === 'consp' ? '</button></li>' :
       (c.l === 'legal' ? '' : '<span class="flag">' + esc(legLabel(c)) + '</span>') +
       '<span class="cost">' + ciPills(c.ci) + '</span></button>' +
-      '<button class="ghost sbtn" type="button" data-s="' + esc(c.i) + '" aria-label="EDHREC suggestions for ' + esc(c.n) + '">Ideas</button></li>').join(''));
+      '<button class="ghost sbtn" type="button" data-s="' + esc(c.i) + '" aria-label="EDHREC suggestions for ' + esc(c.n) + '">Ideas</button></li>')).join(''));
     if (!el.pickMore.hidden) { el.pickList.appendChild(el.pickMore); pickWatch.kick(); } // sentinel lives at the end of the scrolling list
   }
-  function openPicker() {
+  function openPicker(mode) {
+    pickMode = mode === 'consp' ? 'consp' : 'cmdr';
+    const cs = pickMode === 'consp';
+    el.picker.setAttribute('aria-label', cs ? 'Choose a conspiracy' : 'Choose a commander');
+    el.pickQ.placeholder = cs ? 'Search conspiracies' : 'Search name, type or rules text';
+    el.refineBtn.hidden = cs; if (cs) { el.refine.hidden = true; el.refineBtn.setAttribute('aria-expanded', 'false'); }
     if (!cards.length) { el.syncPanel.hidden = false; el.dataBtn.setAttribute('aria-expanded', 'true'); return; }
     if (!themeCounts) {
       themeCounts = THEMES.map(() => 0);
@@ -1279,11 +1308,18 @@ footer a{color:inherit}
     else { d.consp = oid; delete d.cards[oid]; if (d.maybe) delete d.maybe[oid]; }
     afterDeckChange();
   }
+  const zoneTools = c => { const hv = Math.min(1, (active().own || {})[c.i] || 0); return printBtn(c.i) + ownBtn(c.i, hv, 1); };
   function renderConsp() {
-    const d = active(), list = conspiracies(), cur = d.consp || '';
-    el.conspSel.innerHTML = '<option value="">' + (list.length ? 'None' : 'Download the card list first') + '</option>' + list.map(c => '<option value="' + esc(c.i) + '"' + (c.i === cur ? ' selected' : '') + '>' + esc(c.n) + '</option>').join('');
     const c = conspCard();
-    el.conspTools.innerHTML = c ? '<button class="linkbtn" type="button" data-v="' + esc(c.i) + '">View card</button> ' + printBtn(c.i) : '';
+    el.conspSet.hidden = !!c; el.conspInfo.hidden = !c;
+    el.deckConspName.textContent = c ? c.n : 'No conspiracy yet';
+    el.deckConspText.innerHTML = c ? syms(c.o || '') : '';
+    el.deckConspBtn.textContent = c ? 'Change' : 'Set conspiracy';
+    el.conspTools.innerHTML = c ? zoneTools(c) : '';
+    if (!c) { el.conspImg.removeAttribute('src'); return; }
+    if (pr(c).im) el.conspImg.src = IMG_BASE + 'normal/' + pr(c).im; else el.conspImg.removeAttribute('src');
+    el.conspName.textContent = c.n;
+    el.conspText.innerHTML = syms(c.o || '');
   }
   // Maybe board: d.maybe = {oracleId: true}. Never counted in the deck total, issues, owned or buy lists.
   const isMaybe = oid => !!(active().maybe && active().maybe[oid]);
@@ -1453,7 +1489,7 @@ footer a{color:inherit}
       el.buyMsg.textContent = copied ? 'List copied. Paste it into the box on Mana Pool, then add the matches to your cart.' : 'Opened Mana Pool. Tap “Copy list” here first, then paste it into their import box.';
     }
   }
-  function afterDeckChange() { renderBadge(); refreshAdds(); refreshSuggAdds(); refreshMaybe(el.results, 'mb'); refreshMaybe(el.sgList, 'sg-mb'); if (!el.deckSheet.hidden) renderDeck(); saveDecks(); }
+  function afterDeckChange() { renderConsp(); renderBadge(); refreshAdds(); refreshSuggAdds(); refreshMaybe(el.results, 'mb'); refreshMaybe(el.sgList, 'sg-mb'); if (!el.deckSheet.hidden) renderDeck(); saveDecks(); }
   function toggleCard(c) {
     const d = active(), q = d.cards[c.i] || 0;
     if (cmdrCard && c === cmdrCard) return toast('That is your commander');
@@ -1520,7 +1556,7 @@ footer a{color:inherit}
     el.deckCmdrCI.innerHTML = cmdrCard ? ciPills(cmdrCard.ci) : '';
     el.deckCmdrBtn.textContent = cmdrCard ? 'Change' : 'Set commander';
     el.deckIdeas.hidden = !cmdrCard;
-    renderConsp();
+    el.deckCmdrTools.innerHTML = cmdrCard ? zoneTools(cmdrCard) : '';
     el.deckSumText.textContent = total + ' / 100';
     el.deckFill.style.width = Math.min(100, total) + '%';
     const issues = deckIssues();
@@ -1538,9 +1574,6 @@ footer a{color:inherit}
     const by = {};
     for (const e of entries) { const g = groupOf(e.c); (by[g] = by[g] || []).push(e); }
     let html = '';
-    if (cmdrCard) { const hv = Math.min(1, own[cmdrCard.i] || 0); html += '<h3 class="gh">Commander<span>1</span></h3><ul class="dl"><li class="drow' + (hv ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + esc(cmdrCard.i) + '">' + esc(cmdrCard.n) + '</button>' + printBtn(cmdrCard.i) + '</span><span class="cost">' + syms(cmdrCard.mc) + '</span>' + ownBtn(cmdrCard.i, hv, 1) + '</li></ul>'; }
-    const cs = conspCard();
-    if (cs) { const hv = Math.min(1, own[cs.i] || 0); html += '<h3 class="gh">Conspiracy<span>1</span></h3><ul class="dl"><li class="drow' + (hv ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + esc(cs.i) + '">' + esc(cs.n) + '</button>' + printBtn(cs.i) + '</span><span class="cost">' + syms(cs.mc) + '</span>' + ownBtn(cs.i, hv, 1) + '</li></ul>'; }
     for (const g of GROUPS) {
       const list = by[g]; if (!list) continue;
       list.sort((a, b) => a.c.cmc - b.c.cmc || (a.c.nm < b.c.nm ? -1 : 1));
@@ -1670,15 +1703,15 @@ footer a{color:inherit}
     el.filtersBtn.addEventListener('click', () => { const o = el.filters.hidden; el.filters.hidden = !o; el.filtersBtn.setAttribute('aria-expanded', String(o)); });
     el.dataBtn.addEventListener('click', () => { const o = el.syncPanel.hidden; el.syncPanel.hidden = !o; el.dataBtn.setAttribute('aria-expanded', String(o)); });
     el.syncBtn.addEventListener('click', sync);
-    el.cmdrSet.addEventListener('click', openPicker);
-    el.cmdrChange.addEventListener('click', openPicker);
+    el.cmdrSet.addEventListener('click', () => openPicker());
+    el.cmdrChange.addEventListener('click', () => openPicker());
     el.cmdrClear.addEventListener('click', () => setCmdr(''));
     el.pickClose.addEventListener('click', closePicker);
     let pt; el.pickQ.addEventListener('input', () => { clearTimeout(pt); pt = setTimeout(renderPick, 100); });
     el.pickList.addEventListener('click', e => {
       const s = e.target.closest('[data-s]');
       if (s) { const c = idx.get(s.dataset.s); if (c) openSugg(c, 'preview'); return; }
-      const b = e.target.closest('.pick'); if (!b) return; closePicker(); setCmdr(b.dataset.i);
+      const b = e.target.closest('.pick'); if (!b) return; closePicker(); if (pickMode === 'consp') setConsp(b.dataset.i); else setCmdr(b.dataset.i);
     });
     el.refineBtn.addEventListener('click', () => { const o = el.refine.hidden; el.refine.hidden = !o; el.refineBtn.setAttribute('aria-expanded', String(o)); });
     el.pickCI.addEventListener('click', e => {
@@ -1696,7 +1729,7 @@ footer a{color:inherit}
     el.vwClose.addEventListener('click', closeViewer);
     el.cmdrView.addEventListener('click', () => openViewer(cmdrCard));
     document.addEventListener('click', e => {
-      const t = e.target.closest('.cmdr-txt[data-view]'); if (t) { openViewer(cmdrCard); return; }
+      const t = e.target.closest('.cmdr-txt[data-view]'); if (t) { openViewer(t.dataset.view === 'consp' ? conspCard() : cmdrCard); return; }
       const v = e.target.closest('[data-v]'); if (v) openViewer(idx.get(v.dataset.v));
     });
     el.deckIdeas.addEventListener('click', () => { if (cmdrCard) openSugg(cmdrCard, 'set'); });
@@ -1715,14 +1748,18 @@ footer a{color:inherit}
     el.deckSel.addEventListener('change', () => switchDeck(el.deckSel.value));
     el.deckNew.addEventListener('click', newDeck);
     el.deckDel.addEventListener('click', deleteDeck);
-    el.deckCmdrBtn.addEventListener('click', openPicker);
-    el.conspSel.addEventListener('change', () => setConsp(el.conspSel.value));
+    el.deckCmdrBtn.addEventListener('click', () => openPicker());
+    el.conspSet.addEventListener('click', () => openPicker('consp'));
+    el.conspChange.addEventListener('click', () => openPicker('consp'));
+    el.deckConspBtn.addEventListener('click', () => openPicker('consp'));
+    el.conspClear.addEventListener('click', () => setConsp(''));
+    el.conspView.addEventListener('click', () => openViewer(conspCard()));
     el.deckName.addEventListener('input', () => {
       active().name = el.deckName.value;
       const o = el.deckSel.querySelector('option:checked'); if (o) o.textContent = el.deckName.value || 'Untitled';
       saveDecks();
     });
-    el.deckList.addEventListener('click', e => {
+    const deckClick = e => {
       const ob = e.target.closest('[data-own]'); if (ob) { cycleOwn(ob.dataset.own); return; }
       const mv = e.target.closest('[data-mv]'); if (mv) { moveToDeck(mv.dataset.mv); return; }
       const mr = e.target.closest('[data-mrm]'); if (mr) { const d = active(); if (d.maybe) delete d.maybe[mr.dataset.mrm]; afterDeckChange(); return; }
@@ -1731,7 +1768,9 @@ footer a{color:inherit}
       const b = e.target.closest('[data-act]'); if (!b) return;
       const id = b.dataset.i, q = qtyOf(id);
       setQty(id, b.dataset.act === 'inc' ? q + 1 : b.dataset.act === 'dec' ? q - 1 : 0);
-    });
+    };
+    el.deckList.addEventListener('click', deckClick);
+    el.deckZone.addEventListener('click', deckClick);
     el.prClose.addEventListener('click', closePrints);
     el.prAny.addEventListener('click', clearPrint);
     el.prList.addEventListener('click', e => { const b = e.target.closest('[data-pi]'); if (b) pickPrint(+b.dataset.pi, b.dataset.foil === '1'); });
