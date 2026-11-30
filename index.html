@@ -98,6 +98,8 @@ main{padding-top:12px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .flag{color:var(--danger);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem}
 .flag.foil{color:var(--accent)}
+.gc{display:inline-block;color:#6b4a00;background:#f4d77a;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
+@media (prefers-color-scheme:dark){.gc{color:#ffe9a8;background:#6b4a00}}
 .detail{padding:0 12px 14px;border-top:1px solid var(--line);display:grid;gap:10px;justify-items:start}
 .detail .big{cursor:zoom-in;width:min(100%,340px);aspect-ratio:488/680;border-radius:12px;background:var(--surface-2);margin-top:12px}
 .full{white-space:pre-line;font-size:.95rem;max-width:62ch}
@@ -342,7 +344,7 @@ footer a{color:inherit}
       <button id="deckConspBtn" class="ghost" type="button">Set conspiracy</button>
     </div>
     </div>
-    <div class="sumrow"><b id="deckSumText">0 / 100</b><span class="status">cards, commander included</span></div>
+    <div class="sumrow"><b id="deckSumText">0 / 100</b><span class="status">cards, commander included<span id="gcCount"></span></span></div>
     <div class="bar-track"><div class="bar-fill" id="deckFill"></div></div>
     <div id="deckIssues" class="issues" aria-live="polite"></div>
     <div class="field"><span class="lab">Mana curve (lands excluded)</span><div id="curve" class="curve"></div></div>
@@ -516,7 +518,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -674,6 +676,7 @@ footer a{color:inherit}
       el.status.textContent = 'Done. ' + fmt(out.length) + ' cards saved on this device.';
       el.progress.hidden = true;
       afterData(); applyFilters(true);
+      loadGc();
       setTimeout(() => { if (cards.length) el.syncPanel.hidden = true; el.dataBtn.setAttribute('aria-expanded', 'false'); }, 900);
     } catch (e) {
       const got = partial && partial.out.length;
@@ -785,6 +788,25 @@ footer a{color:inherit}
       renderCassie(); applyFilters(true); renderCmdr(); if (!el.picker.hidden) renderPick();
     }
   }
+  /* ---------- Game Changers (Scryfall's is:gamechanger list) ---------- */
+  let gcSet = new Set(), gcBusy = false;
+  const gcTag = c => (gcSet.has(c.i) ? ' <span class="gc">Game Changer</span>' : '');
+  function setGc(ids) { gcSet = new Set(ids || []); }
+  function gcRefresh() {
+    applyFilters(true);
+    if (!el.deckSheet.hidden) renderDeck();
+    if (!el.picker.hidden) renderPick();
+    if (sg) renderSugg(false);
+  }
+  async function loadGc() {
+    if (gcBusy) return; gcBusy = true;
+    try {
+      const ids = [];
+      let url = API + '/cards/search?q=' + encodeURIComponent('is:gamechanger') + '&unique=cards';
+      for (let n = 0; url && n < 10; n++) { const res = await fetchJson(url); for (const c of res.data) ids.push(c.oracle_id || c.id); url = res.has_more ? res.next_page : ''; }
+      if (ids.length) { setGc(ids); await kvPut([['gc', { v: 1, ids, at: Date.now() }]]); gcRefresh(); }
+    } catch (e) { /* offline or blocked: labels stay as they were */ } finally { gcBusy = false; }
+  }
   function afterData() {
     el.syncTitle.textContent = 'Card list';
     el.syncText.textContent = fmt(cards.length) + ' cards, last updated ' + new Date(meta.syncedAt).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }) + '. Update it to pick up new errata or legality changes.';
@@ -861,7 +883,7 @@ footer a{color:inherit}
     saveState();
   }
   function cardHtml(c, vi) {
-    const flag = c.l === 'legal' ? '' : '<span class="flag">' + esc(legLabel(c)) + '</span>';
+    const flag = (c.l === 'legal' ? '' : '<span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c);
     const p = pr(c);
     const img = p.im ? '<img class="thumb" loading="lazy" alt="" src="' + IMG_BASE + 'small/' + esc(p.im) + '">' : '<span class="thumb none"></span>';
     return '<li class="card" data-x="' + c.x + '" data-vi="' + (vi == null ? '' : vi) + '"><div class="rowwrap"><button class="row" type="button" aria-expanded="false">' + img +
@@ -884,7 +906,7 @@ footer a{color:inherit}
     const p = pr(c);
     return '<div class="detail">' + (p.im ? '<img class="big" alt="' + esc(c.n) + '" src="' + IMG_BASE + 'normal/' + esc(p.im) + '">' : '') +
       '<div class="full">' + syms(c.o || 'No rules text.') + '</div>' +
-      '<div class="facts">' + [c.pt, 'Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c))].filter(Boolean).map(esc).join(' · ') + '</div>' +
+      '<div class="facts">' + [c.pt, 'Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), gcSet.has(c.i) ? 'Game Changer' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
       (p.u ? '<a href="' + esc(p.u) + '" target="_blank" rel="noopener">View on Scryfall</a>' : '') + versionsHtml(c) + '</div>';
   }
   const rowCard = li => (li.dataset.vi !== '' && view[+li.dataset.vi]) || cards[+li.dataset.x];
@@ -959,7 +981,7 @@ footer a{color:inherit}
       big.src = IMG_BASE + 'large/' + p.im;
     } else el.vwImg.removeAttribute('src');
     el.vwText.innerHTML = '<b>' + esc(c.n) + '</b> ' + syms(c.mc || '') + '\n' + esc(c.t) + (c.pt ? '  ' + esc(c.pt) : '') + '\n\n' + syms(c.o || 'No rules text.');
-    el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c))].filter(Boolean).join(' · ');
+    el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), gcSet.has(c.i) ? 'Game Changer' : ''].filter(Boolean).join(' · ');
     el.vwLink.hidden = !p.u; if (p.u) el.vwLink.href = p.u;
     el.viewer.hidden = false; document.body.style.overflow = 'hidden';
   }
@@ -1084,7 +1106,7 @@ footer a{color:inherit}
       '<button class="pick" type="button" data-i="' + esc(c.i) + '"><span class="body"><span class="name">' + esc(c.n) + '</span>' +
       '<span class="type">' + (pickMode === 'consp' ? esc((c.o || '').replace(/\n/g, ' ')) : esc(c.t)) + '</span>' + '</span>' +
       (pickMode === 'consp' ? '</button></li>' :
-      (c.l === 'legal' ? '' : '<span class="flag">' + esc(legLabel(c)) + '</span>') +
+      (c.l === 'legal' ? '' : '<span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c) +
       '<span class="cost">' + ciPills(c.ci) + '</span></button>' +
       '<button class="ghost sbtn" type="button" data-s="' + esc(c.i) + '" aria-label="EDHREC suggestions for ' + esc(c.n) + '">Ideas</button></li>')).join(''));
     if (!el.pickMore.hidden) { el.pickList.appendChild(el.pickMore); pickWatch.kick(); } // sentinel lives at the end of the scrolling list
@@ -1186,7 +1208,7 @@ footer a{color:inherit}
         : (r.s == null ? '' : '<span class="syn">' + (r.s < 0 ? '−' : '+') + Math.abs(Math.round(r.s * 100)) + '% synergy</span>'),
       r.inc == null ? '' : Math.round(r.inc * 100) + '% of ' + (r.lift != null ? 'theme ' : '') + 'decks'
     ].filter(Boolean).join(' · ');
-    const flag = c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>';
+    const flag = (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c);
     const th = pr(c).im ? '<img class="sthumb" loading="lazy" alt="" src="' + IMG_BASE + 'small/' + esc(pr(c).im) + '">' : '';
     return '<li class="sg-row"><button class="sg-body linkrow" type="button" data-v="' + esc(c.i) + '" aria-label="View ' + esc(c.n) + ' full size">' + th + '<span class="sg-info"><span class="name">' + esc(c.n) + '</span> <span class="cost">' + syms(c.mc) + '</span>' + flag +
       '<span class="type">' + esc(c.t) + '</span><span class="sg-stats">' + stats + '</span></span></button>' + (sg.mode === 'set' ? mbBtn(c, 'sg-mb') + sgAddHtml(c) : '') + '</li>';
@@ -1545,7 +1567,7 @@ footer a{color:inherit}
     const ctl = c.un
       ? '<button class="qb" type="button" data-act="dec" data-i="' + i + '" aria-label="Remove one ' + n + '">−</button><span class="qn">' + e.q + '</span><button class="qb" type="button" data-act="inc" data-i="' + i + '" aria-label="Add one ' + n + '">+</button>'
       : '<button class="qb" type="button" data-act="rm" data-i="' + i + '" aria-label="Remove ' + n + '">✕</button>';
-    const warn = c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>';
+    const warn = (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c);
     return '<li class="drow' + (e.have >= e.q ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + warn + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' + ownBtn(c.i, e.have, e.q) + '<button class="mv" type="button" data-tomb="' + i + '" aria-label="Move ' + n + ' to maybe board">Maybe</button><span class="qc">' + ctl + '</span></li>';
   }
   function renderDeck() {
@@ -1556,6 +1578,7 @@ footer a{color:inherit}
     el.deckCmdrCI.innerHTML = cmdrCard ? ciPills(cmdrCard.ci) : '';
     el.deckCmdrBtn.textContent = cmdrCard ? 'Change' : 'Set commander';
     el.deckIdeas.hidden = !cmdrCard;
+    { const dd = active(), ids = Object.keys(dd.cards); if (cmdrCard) ids.push(cmdrCard.i); const cs0 = conspCard(); if (cs0) ids.push(cs0.i); const n = ids.filter(k => gcSet.has(k)).length; el.gcCount.textContent = gcSet.size ? ' · ' + n + ' Game Changer' + (n === 1 ? '' : 's') : ''; }
     el.deckCmdrTools.innerHTML = cmdrCard ? zoneTools(cmdrCard) : '';
     el.deckSumText.textContent = total + ' / 100';
     el.deckFill.style.width = Math.min(100, total) + '%';
@@ -1584,7 +1607,7 @@ footer a{color:inherit}
     mlist.sort((a, b) => a.cmc - b.cmc || (a.nm < b.nm ? -1 : 1));
     if (mlist.length) html += '<h3 class="gh maybe-h">Maybe board<span>' + mlist.length + '</span></h3><ul class="dl">' + mlist.map(c => {
       const i = esc(c.i), n = esc(c.n), off = cmdrCard && (c.b & ~cmdrCard.b);
-      return '<li class="drow mrow"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + (off ? ' <span class="flag">Off-color</span>' : '') + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' +
+      return '<li class="drow mrow"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c) + (off ? ' <span class="flag">Off-color</span>' : '') + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' +
         '<button class="mv" type="button" data-mv="' + i + '" aria-label="Move ' + n + ' to deck">To deck</button><span class="qc"><button class="qb" type="button" data-mrm="' + i + '" aria-label="Remove ' + n + ' from maybe board">✕</button></span></li>';
     }).join('') + '</ul>';
     el.deckList.innerHTML = html || '<p class="empty">No cards yet. Tap + on a search result to add it, or ☆ to keep it on your maybe board.</p>';
@@ -1806,13 +1829,15 @@ footer a{color:inherit}
   async function boot() {
     await loadDecks();
     try {
-      const [arr, m, mo, rt] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro')]);
+      const [arr, m, mo, rt, gc] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc')]);
+      if (gc && gc.ids) setGc(gc.ids);
       if (rt && rt.rows && rt.v === 2) { setRetro(rt.rows); retroUsed = rt.q || ''; }
       if (mo && mo.rows && mo.v === MODERN_VER) { setModern(mo.rows); renderCassie(); }
       if (arr && arr.length && m) {
         meta = m; cards = prepare(arr); findCmdr(); renderCmdr(); afterData();
         el.syncPanel.hidden = true; el.dataBtn.setAttribute('aria-expanded', 'false');
         applyFilters(true);
+        if (!gcSet.size) loadGc();
         return;
       }
     } catch (e) { /* storage unavailable: fall through to first-run */ }

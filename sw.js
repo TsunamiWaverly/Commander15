@@ -1,5 +1,5 @@
 // Caches the app shell so the app opens offline. Card data lives in IndexedDB, not here.
-const VERSION = 'prem15-v30';
+const VERSION = 'prem15-v32';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
