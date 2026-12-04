@@ -128,3 +128,14 @@ Every deck has a second command-zone slot for a Conspiracy, set up like a "partn
 - **Check for updates:** in Data there is a **Check for updates** button that checks the app and the data right away and says whether you are current, even for small gaps.
 - **What changed:** after each update the Data panel lists the cards whose legality changed, whose rules text or name changed (errata), and any added or removed, so you can see what the update actually did. The first download has nothing to compare with.
 - The Game Changer list is also refreshed in the background about once a week.
+
+## Feedback form
+Data → **Send feedback** opens a form for feature ideas, design feedback and bug reports (type, message, optional email for a reply). It sends the type, message, optional email, app version and browser string; no deck or card data. A hidden spam trap and a 30-second limit between sends keep bots out.
+
+The app is a static site, so submissions go to a form service that emails them to you. To switch it on:
+1. Create a free form at [formspree.io](https://formspree.io) (or [web3forms.com](https://web3forms.com)) that sends to your email.
+2. Copy its endpoint URL (Formspree looks like `https://formspree.io/f/abcdwxyz`).
+3. In `index.html`, paste it into `const FEEDBACK_URL = '';` near the top of the script. For Web3Forms also paste its access key into `FEEDBACK_KEY`.
+4. Commit, then bump `VERSION` in `sw.js` and `APP_VER` in `index.html` as usual.
+
+Until `FEEDBACK_URL` is set, the Send feedback button stays hidden.

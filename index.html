@@ -227,6 +227,11 @@ footer a{color:inherit}
 .updatebar span{flex:1}
 .updatebar .btn{padding:8px 12px;white-space:nowrap}
 .updatebar .ghost{color:var(--bg);border-color:currentColor;min-width:36px}
+.fb{display:grid;gap:8px;padding-bottom:24px}
+.fb label{font-weight:600;font-size:.9rem;margin-top:6px}
+.fb textarea,.fb input[type=email]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px;line-height:1.4}
+.fb select{font-size:16px}
+.fb textarea{font-family:inherit}
 .updrow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 #syncDiff{margin-top:10px;font-size:.88rem}
 #syncDiff summary{cursor:pointer;font-weight:600}
@@ -324,7 +329,7 @@ footer a{color:inherit}
     </div>
     <div class="status" id="status" aria-live="polite"></div>
     <div class="err" id="err" role="alert" hidden></div>
-    <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
+    <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><button id="fbOpen" class="ghost" type="button" hidden>Send feedback</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
     <details id="syncDiff" hidden><summary id="syncDiffSum"></summary><div id="syncDiffBody"></div></details>
     <p class="status" id="appVer"></p>
   </section>
@@ -395,6 +400,27 @@ footer a{color:inherit}
   </div>
 </div>
 
+<div id="fbSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Send feedback" hidden>
+  <div class="sheet-bar">
+    <h2 class="sg-title">Feedback</h2>
+    <button id="fbClose" class="ghost" type="button">Close</button>
+  </div>
+  <div class="sg-scroll">
+    <form id="fbForm" class="fb" novalidate>
+      <p class="status">Ideas, bugs and design feedback are all welcome.</p>
+      <label for="fbType">What kind of feedback is it?</label>
+      <select id="fbType"><option>Feature idea</option><option>Design feedback</option><option>Something is broken</option><option>Other</option></select>
+      <label for="fbMsg">Your message</label>
+      <textarea id="fbMsg" maxlength="2000" rows="7" placeholder="What would make the app better for you?"></textarea>
+      <label for="fbEmail">Email <span class="status">(optional, only if you would like a reply)</span></label>
+      <input id="fbEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off">
+      <input id="fbHp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p class="status">Sent with your message: the type, your email if you add one, the app version and your browser. No deck or card data is sent.</p>
+      <button id="fbSend" class="btn" type="submit">Send feedback</button>
+      <p class="status" id="fbOut" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="updateBar" class="updatebar" role="status" aria-live="polite" hidden>
   <span id="updateMsg"></span>
@@ -492,6 +518,10 @@ footer a{color:inherit}
 (() => {
   'use strict';
   const API = 'https://api.scryfall.com';
+  // Feedback goes to a form service that emails the owner (Formspree, Web3Forms or similar). Paste its endpoint URL here;
+  // while it is empty the Send feedback button stays hidden. FEEDBACK_KEY is only needed by services that want an access key.
+  const FEEDBACK_URL = 'https://formspree.io/f/xgaywraq';
+  const FEEDBACK_KEY = '';
   const QUERY = 'date<m15 game:paper';
   const IMG_BASE = 'https://cards.scryfall.io/';
   // Second query pulls in every silver-border card, which Scryfall hides from ordinary searches.
@@ -536,7 +566,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -662,8 +692,34 @@ footer a{color:inherit}
   }
   let syncing = false;
   let partial = null; // {out, total, url}: kept after a failure so the download resumes instead of restarting
+  /* ---------- feedback ---------- */
+  function openFeedback() { el.fbOut.textContent = ''; el.fbSheet.hidden = false; document.body.style.overflow = 'hidden'; el.fbMsg.focus(); }
+  function closeFeedback() { el.fbSheet.hidden = true; document.body.style.overflow = ''; }
+  async function sendFeedback(e) {
+    e.preventDefault();
+    const msg = el.fbMsg.value.trim(), email = el.fbEmail.value.trim(), type = el.fbType.value;
+    const bad = t => { el.fbOut.textContent = t; };
+    if (msg.length < 5) return bad('Please write a little more first.');
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) return bad('That email address does not look right. Leave it blank if you would rather not share one.');
+    if (el.fbHp.value) { el.fbMsg.value = ''; return bad('Thank you! Your feedback was sent.'); } // a bot filled the hidden field: pretend it worked
+    if (Date.now() - (+lsGet('prem15.fbLast') || 0) < 30000) return bad('Please wait a few seconds before sending another.');
+    if (!FEEDBACK_URL) return bad('Feedback is not set up yet.');
+    el.fbSend.disabled = true; bad('Sending…');
+    try {
+      const body = { type, message: msg, app: APP_VER, browser: navigator.userAgent, subject: 'Pre-M15 app feedback: ' + type, _subject: 'Pre-M15 app feedback: ' + type };
+      if (email) { body.email = email; body._replyto = email; }
+      if (FEEDBACK_KEY) body.access_key = FEEDBACK_KEY;
+      const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      lsSet('prem15.fbLast', String(Date.now()));
+      el.fbMsg.value = '';
+      bad('Thank you! Your feedback was sent.');
+    } catch (err) {
+      bad('Could not send that. Check your connection and try again; your message is still here.');
+    } finally { el.fbSend.disabled = false; }
+  }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v34'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v36'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1833,6 +1889,10 @@ footer a{color:inherit}
     el.dataBtn.addEventListener('click', () => { const o = el.syncPanel.hidden; el.syncPanel.hidden = !o; el.dataBtn.setAttribute('aria-expanded', String(o)); });
     el.syncBtn.addEventListener('click', sync);
     el.checkBtn.addEventListener('click', () => checkUpdates(true));
+    el.fbOpen.hidden = !FEEDBACK_URL;
+    el.fbOpen.addEventListener('click', openFeedback);
+    el.fbClose.addEventListener('click', closeFeedback);
+    el.fbForm.addEventListener('submit', sendFeedback);
     el.updateGo.addEventListener('click', () => { if (pendingApp) location.reload(); else runDataUpdate(); });
     el.updateLater.addEventListener('click', () => { barDismissed = true; if (!pendingApp && pendingData) lsSet('prem15.snooze', String(Date.now())); renderUpdateBar(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (swReg) swReg.update().catch(() => {}); checkUpdates(false); } });
@@ -1874,7 +1934,7 @@ footer a{color:inherit}
     el.sgList.addEventListener('click', e => { const m = e.target.closest('.sg-mb'); if (m) { toggleMaybe(cards[+m.dataset.mb]); return; } const b = e.target.closest('[data-sa]'); if (b) toggleCard(cards[+b.dataset.sa]); });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
+      if (!el.fbSheet.hidden) closeFeedback(); else if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
     });
     el.deckBtn.addEventListener('click', openDeck);
     el.deckClose.addEventListener('click', closeDeck);
