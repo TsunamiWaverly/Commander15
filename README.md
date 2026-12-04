@@ -87,7 +87,7 @@ Each commander's Ideas sheet has an "EDHREC categories" row built from the lists
 
 ## Not-legal cards are hidden by default
 
-Cards that are not legal in Commander (banned, silver border, conspiracies and so on) no longer appear in search, the commander picker or Ideas until you tick "Show cards that are not legal in Commander" in Filters. The three unbanned cards still count as legal. Picking a category chip (for example Silver border) shows that category even while the box is unticked. Search and Ideas tell you how many were hidden.
+Cards that are not legal in Commander (banned, silver border, conspiracies and so on) no longer appear in search, the commander picker or Ideas until you tick "Show cards that are not legal in Commander" in Filters. The three unbanned cards (always labelled Game Changers here) still count as legal. Picking a category chip (for example Silver border) shows that category even while the box is unticked. Search and Ideas tell you how many were hidden.
 
 ## Retro frame filter
 
@@ -121,3 +121,10 @@ Cards you're considering but haven't committed to. Tap the ☆ beside the + on a
 
 ## Conspiracy slot
 Every deck has a second command-zone slot for a Conspiracy, set up like a "partner" commander. Under the commander on the main screen, tap **Set conspiracy** to open a searchable list of every Conspiracy card in your downloaded data (they are not Commander-legal, so they are listed regardless of the hide-illegal setting). The chosen card gets the same display as the commander: thumbnail, name and rules text; tap the thumbnail or text for the full-size view (it uses the printing you chose), **Change** to swap, ✕ to clear. In the deck sheet the commander and conspiracy sit together at the top (not repeated in the card list below), each with its printing choice, Own button and Change button. The conspiracy sits beside your commander, so it is **not** one of the 100 cards and has no color-identity restriction. Both are included in the owned checklist and buy list, and in exports. Each deck keeps its own pick. Export adds a `Conspiracy` section, and importing a list with a `Conspiracy` header sets the slot.
+
+## Update prompts
+- **New app version:** the app checks for a new release on launch and whenever you come back to it. When one has been installed, a banner at the top says "A new version of the app is ready" with a **Reload** button. (When you publish a new version, bump `VERSION` in `sw.js` and `APP_VER` in `index.html`.)
+- **New card data:** at launch (at most every 6 hours) the app asks Scryfall for the timestamp of its daily card data. If Scryfall's data is at least a week newer than your saved list, a banner offers **Update cards**; ✕ snoozes it for 3 days. Scryfall does not publish a changelog, so the timestamp is the signal: it means *something* may have changed (legalities, errata, new printings), not that it definitely has. A version of the app that needs fields your saved list lacks also prompts for a fresh download (`DATA_VER` in `index.html`).
+- **Check for updates:** in Data there is a **Check for updates** button that checks the app and the data right away and says whether you are current, even for small gaps.
+- **What changed:** after each update the Data panel lists the cards whose legality changed, whose rules text or name changed (errata), and any added or removed, so you can see what the update actually did. The first download has nothing to compare with.
+- The Game Changer list is also refreshed in the background about once a week.

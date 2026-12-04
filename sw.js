@@ -1,5 +1,5 @@
 // Caches the app shell so the app opens offline. Card data lives in IndexedDB, not here.
-const VERSION = 'prem15-v32';
+const VERSION = 'prem15-v34';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' }) // revalidate with the server so a fresh deploy is not hidden by the browser's HTTP cache
       .then(res => {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(req, copy));

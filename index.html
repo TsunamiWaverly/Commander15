@@ -222,6 +222,16 @@ footer a{color:inherit}
 .danger{color:var(--danger)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:.9rem;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .18s;text-align:center}
 .toast.show{opacity:1}
+.updatebar{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top,0px));z-index:70;display:flex;align-items:center;gap:8px;background:var(--fg);color:var(--bg);padding:10px 12px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:.9rem}
+.updatebar[hidden]{display:none}
+.updatebar span{flex:1}
+.updatebar .btn{padding:8px 12px;white-space:nowrap}
+.updatebar .ghost{color:var(--bg);border-color:currentColor;min-width:36px}
+.updrow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#syncDiff{margin-top:10px;font-size:.88rem}
+#syncDiff summary{cursor:pointer;font-weight:600}
+#syncDiff h4{margin:10px 0 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+#syncDiff ul{margin:0;padding-left:18px}
 @media (prefers-reduced-motion: reduce){.bar-fill,.toast{transition:none}}
 </style>
 </head>
@@ -314,6 +324,9 @@ footer a{color:inherit}
     </div>
     <div class="status" id="status" aria-live="polite"></div>
     <div class="err" id="err" role="alert" hidden></div>
+    <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
+    <details id="syncDiff" hidden><summary id="syncDiffSum"></summary><div id="syncDiffBody"></div></details>
+    <p class="status" id="appVer"></p>
   </section>
 
   <div id="summary" hidden><span id="count"></span><button id="clear" type="button" hidden>Clear filters</button></div>
@@ -383,6 +396,11 @@ footer a{color:inherit}
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="updateBar" class="updatebar" role="status" aria-live="polite" hidden>
+  <span id="updateMsg"></span>
+  <button id="updateGo" class="btn" type="button"></button>
+  <button id="updateLater" class="ghost" type="button" aria-label="Dismiss">✕</button>
+</div>
 
 
 <div id="picker" class="sheet" role="dialog" aria-modal="true" aria-label="Choose a commander" hidden>
@@ -518,7 +536,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -644,6 +662,87 @@ footer a{color:inherit}
   }
   let syncing = false;
   let partial = null; // {out, total, url}: kept after a failure so the download resumes instead of restarting
+  /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
+  const APP_VER = 'prem15-v34'; // keep in step with VERSION in sw.js
+  const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
+  const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
+  let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+  async function scryfallBulkAt() {
+    try {
+      const r = await fetchJson(API + '/bulk-data');
+      const b = (r.data || []).find(x => x.type === 'oracle_cards') || (r.data || [])[0];
+      return b && b.updated_at ? Date.parse(b.updated_at) || 0 : 0;
+    } catch (e) { return 0; }
+  }
+  // Pure: decides whether the saved list needs refreshing. remoteMs is Scryfall's bulk-data timestamp (0 if unknown).
+  function dataVerdict(m, remoteMs) {
+    if (!m) return { state: 'none' };
+    if ((m.dv || 1) < DATA_VER) return { state: 'format' };
+    const mine = m.bulkAt || m.syncedAt || 0;
+    if (!remoteMs) return { state: 'unknown', mine };
+    const gap = remoteMs - mine;
+    if (gap >= STALE_MS) return { state: 'newer', gap, mine, remoteMs };
+    if (gap > 0) return { state: 'slightly', gap, mine, remoteMs };
+    return { state: 'current', mine, remoteMs };
+  }
+  // Pure: what changed between two card lists (maps and arrays keyed by oracle id).
+  function diffCards(before, after) {
+    const d = { at: Date.now(), added: [], removed: [], legal: [], text: [] };
+    const seen = new Set();
+    for (const c of after) {
+      seen.add(c.i);
+      const o = before.get(c.i);
+      if (!o) { d.added.push(c.n); continue; }
+      if (o.l !== c.l) d.legal.push(c.n + ': ' + o.l.replace('_', ' ') + ' → ' + c.l.replace('_', ' '));
+      if ((o.o || '') !== (c.o || '') || (o.t || '') !== (c.t || '') || o.n !== c.n) d.text.push(c.n);
+    }
+    for (const [id, o] of before) if (!seen.has(id)) d.removed.push(o.n);
+    for (const k of ['added', 'removed', 'legal', 'text']) { d[k + 'N'] = d[k].length; d[k] = d[k].slice(0, 40); }
+    return d;
+  }
+  function renderDiff() {
+    const d = meta && meta.diff;
+    el.syncDiff.hidden = !d;
+    if (!d) return;
+    const tot = d.addedN + d.removedN + d.legalN + d.textN;
+    el.syncDiffSum.textContent = tot ? 'What changed in the last update (' + new Date(d.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '): ' + tot : 'The last update found no changes';
+    const sec = (title, list, n) => n ? '<h4>' + title + ' (' + n + ')</h4><ul>' + list.map(x => '<li>' + esc(x) + '</li>').join('') + (n > list.length ? '<li>…and ' + (n - list.length) + ' more</li>' : '') + '</ul>' : '';
+    el.syncDiffBody.innerHTML = sec('Legality changed', d.legal, d.legalN) + sec('Rules text or name changed (errata)', d.text, d.textN) + sec('New cards', d.added, d.addedN) + sec('No longer in the pool', d.removed, d.removedN);
+  }
+  function renderUpdateBar() {
+    let msg = '', go = '';
+    if (pendingApp) { msg = 'A new version of the app is ready.'; go = 'Reload'; }
+    else if (pendingData) { msg = pendingData.format ? 'This version needs a fresh card download.' : 'Scryfall has newer card data (legalities, errata).'; go = 'Update cards'; }
+    el.updateBar.hidden = !msg || barDismissed;
+    el.updateMsg.textContent = msg; el.updateGo.textContent = go;
+  }
+  function runDataUpdate() {
+    el.syncPanel.hidden = false; el.dataBtn.setAttribute('aria-expanded', 'true'); el.updateBar.hidden = true;
+    sync();
+  }
+  async function checkUpdates(manual) {
+    if (syncing) return;
+    if (!manual && (Date.now() - (+lsGet('prem15.lastCheck') || 0) < CHECK_EVERY)) return;
+    if (manual) el.checkMsg.textContent = 'Checking…';
+    lsSet('prem15.lastCheck', String(Date.now()));
+    try { if (swReg) await swReg.update(); } catch (e) { /* offline */ }
+    let msg = '';
+    if (!cards.length) { if (manual) el.checkMsg.textContent = 'Download the card list first.'; return; }
+    const remote = await scryfallBulkAt();
+    const v = dataVerdict(meta, remote);
+    const when = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    if (v.state === 'format') { pendingData = { format: true }; msg = 'This version needs a fresh card download.'; }
+    else if (v.state === 'newer' && (manual || Date.now() - (+lsGet('prem15.snooze') || 0) > SNOOZE_MS)) { pendingData = { remote }; msg = 'Scryfall data from ' + when(remote) + ' is newer than your list (' + when(v.mine) + ').'; }
+    else if (v.state === 'newer') msg = 'Newer data is available; you chose to be reminded later.';
+    else if (v.state === 'slightly') { if (manual) pendingData = { remote }; msg = 'Scryfall updated its data on ' + when(remote) + '; your list is from ' + when(v.mine) + '.'; }
+    else if (v.state === 'unknown') msg = 'Could not reach Scryfall to compare.';
+    else msg = 'Your card list is up to date (Scryfall data from ' + when(remote) + ').';
+    if (pendingApp) msg = 'A new app version is ready. ' + msg;
+    if (manual) { el.checkMsg.textContent = msg; if (pendingData) { barDismissed = false; } }
+    renderUpdateBar();
+  }
   async function sync() {
     if (syncing) return;
     syncing = true;
@@ -651,9 +750,9 @@ footer a{color:inherit}
     try {
       // Two searches (the main pool, then silver-border/Un-set cards), taken in turn so both totals are known early.
       const first = q => API + '/cards/search?q=' + encodeURIComponent(q) + '&unique=cards&order=name&prefer=oldest';
-      if (!partial) partial = { out: [], total: 0, todo: [QUERY, QUERY_EXTRA].map(q => ({ u: first(q), first: true, sv: q === QUERY_EXTRA })) };
+      if (!partial) partial = { bulkAt: 0, out: [], total: 0, todo: [QUERY, QUERY_EXTRA].map(q => ({ u: first(q), first: true, sv: q === QUERY_EXTRA })) };
       const p = partial;
-      if (!p.out.length) el.fill.style.width = '0%';
+      if (!p.out.length) { el.fill.style.width = '0%'; p.bulkAt = await scryfallBulkAt(); }
       el.status.textContent = p.out.length ? 'Resuming…' : 'Contacting Scryfall…';
       while (p.todo.length) {
         const job = p.todo[0];
@@ -668,11 +767,14 @@ footer a{color:inherit}
       const seen = new Map(); // a card can appear in both searches: keep the first (oldest-printing) record, remember the silver flag
       const out = [];
       for (const c of p.out) { const o = seen.get(c.i); if (o) { if (c.sv) o.sv = 1; } else { seen.set(c.i, c); out.push(c); } }
-      const m = { syncedAt: Date.now(), count: out.length };
+      const before = new Map(cards.map(c => [c.i, c]));
+      const m = { syncedAt: Date.now(), count: out.length, bulkAt: p.bulkAt || Date.now(), dv: DATA_VER };
       el.status.textContent = 'Saving…';
       await kvPut([['cards', out], ['meta', m]]);
       partial = null;
       meta = m; cards = prepare(out); findCmdr(); renderCmdr();
+      if (before.size) { m.diff = diffCards(before, cards); kvPut([['meta', m]]); }
+      pendingData = null; el.checkMsg.textContent = ''; renderUpdateBar();
       el.status.textContent = 'Done. ' + fmt(out.length) + ' cards saved on this device.';
       el.progress.hidden = true;
       afterData(); applyFilters(true);
@@ -789,8 +891,10 @@ footer a{color:inherit}
     }
   }
   /* ---------- Game Changers (Scryfall's is:gamechanger list) ---------- */
-  let gcSet = new Set(), gcBusy = false;
-  const gcTag = c => (gcSet.has(c.i) ? ' <span class="gc">Game Changer</span>' : '');
+  let gcSet = new Set(), gcBusy = false, gcAt = 0;
+  // The three unbanned cards are always labelled Game Changers in this format, whatever Scryfall's list says.
+  const isGc = c => gcSet.has(c.i) || UNBANNED.has(c.nm);
+  const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '');
   function setGc(ids) { gcSet = new Set(ids || []); }
   function gcRefresh() {
     applyFilters(true);
@@ -804,10 +908,12 @@ footer a{color:inherit}
       const ids = [];
       let url = API + '/cards/search?q=' + encodeURIComponent('is:gamechanger') + '&unique=cards';
       for (let n = 0; url && n < 10; n++) { const res = await fetchJson(url); for (const c of res.data) ids.push(c.oracle_id || c.id); url = res.has_more ? res.next_page : ''; }
-      if (ids.length) { setGc(ids); await kvPut([['gc', { v: 1, ids, at: Date.now() }]]); gcRefresh(); }
+      if (ids.length) { setGc(ids); gcAt = Date.now(); await kvPut([['gc', { v: 1, ids, at: gcAt }]]); gcRefresh(); }
     } catch (e) { /* offline or blocked: labels stay as they were */ } finally { gcBusy = false; }
   }
   function afterData() {
+    renderDiff();
+    el.appVer.textContent = 'App ' + APP_VER.replace('prem15-', '') + (meta && meta.bulkAt ? ' · Scryfall data as of ' + new Date(meta.bulkAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
     el.syncTitle.textContent = 'Card list';
     el.syncText.textContent = fmt(cards.length) + ' cards, last updated ' + new Date(meta.syncedAt).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }) + '. Update it to pick up new errata or legality changes.';
     el.syncBtn.textContent = 'Update cards';
@@ -906,7 +1012,7 @@ footer a{color:inherit}
     const p = pr(c);
     return '<div class="detail">' + (p.im ? '<img class="big" alt="' + esc(c.n) + '" src="' + IMG_BASE + 'normal/' + esc(p.im) + '">' : '') +
       '<div class="full">' + syms(c.o || 'No rules text.') + '</div>' +
-      '<div class="facts">' + [c.pt, 'Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), gcSet.has(c.i) ? 'Game Changer' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+      '<div class="facts">' + [c.pt, 'Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), isGc(c) ? 'Game Changer' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
       (p.u ? '<a href="' + esc(p.u) + '" target="_blank" rel="noopener">View on Scryfall</a>' : '') + versionsHtml(c) + '</div>';
   }
   const rowCard = li => (li.dataset.vi !== '' && view[+li.dataset.vi]) || cards[+li.dataset.x];
@@ -981,7 +1087,7 @@ footer a{color:inherit}
       big.src = IMG_BASE + 'large/' + p.im;
     } else el.vwImg.removeAttribute('src');
     el.vwText.innerHTML = '<b>' + esc(c.n) + '</b> ' + syms(c.mc || '') + '\n' + esc(c.t) + (c.pt ? '  ' + esc(c.pt) : '') + '\n\n' + syms(c.o || 'No rules text.');
-    el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), gcSet.has(c.i) ? 'Game Changer' : ''].filter(Boolean).join(' · ');
+    el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), isGc(c) ? 'Game Changer' : ''].filter(Boolean).join(' · ');
     el.vwLink.hidden = !p.u; if (p.u) el.vwLink.href = p.u;
     el.viewer.hidden = false; document.body.style.overflow = 'hidden';
   }
@@ -1578,7 +1684,7 @@ footer a{color:inherit}
     el.deckCmdrCI.innerHTML = cmdrCard ? ciPills(cmdrCard.ci) : '';
     el.deckCmdrBtn.textContent = cmdrCard ? 'Change' : 'Set commander';
     el.deckIdeas.hidden = !cmdrCard;
-    { const dd = active(), ids = Object.keys(dd.cards); if (cmdrCard) ids.push(cmdrCard.i); const cs0 = conspCard(); if (cs0) ids.push(cs0.i); const n = ids.filter(k => gcSet.has(k)).length; el.gcCount.textContent = gcSet.size ? ' · ' + n + ' Game Changer' + (n === 1 ? '' : 's') : ''; }
+    { const dd = active(), ids = Object.keys(dd.cards); if (cmdrCard) ids.push(cmdrCard.i); const cs0 = conspCard(); if (cs0) ids.push(cs0.i); const n = ids.filter(k => { const gk = idx.get(k); return gk && isGc(gk); }).length; el.gcCount.textContent = idx.size ? ' · ' + n + ' Game Changer' + (n === 1 ? '' : 's') : ''; }
     el.deckCmdrTools.innerHTML = cmdrCard ? zoneTools(cmdrCard) : '';
     el.deckSumText.textContent = total + ' / 100';
     el.deckFill.style.width = Math.min(100, total) + '%';
@@ -1726,6 +1832,10 @@ footer a{color:inherit}
     el.filtersBtn.addEventListener('click', () => { const o = el.filters.hidden; el.filters.hidden = !o; el.filtersBtn.setAttribute('aria-expanded', String(o)); });
     el.dataBtn.addEventListener('click', () => { const o = el.syncPanel.hidden; el.syncPanel.hidden = !o; el.dataBtn.setAttribute('aria-expanded', String(o)); });
     el.syncBtn.addEventListener('click', sync);
+    el.checkBtn.addEventListener('click', () => checkUpdates(true));
+    el.updateGo.addEventListener('click', () => { if (pendingApp) location.reload(); else runDataUpdate(); });
+    el.updateLater.addEventListener('click', () => { barDismissed = true; if (!pendingApp && pendingData) lsSet('prem15.snooze', String(Date.now())); renderUpdateBar(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (swReg) swReg.update().catch(() => {}); checkUpdates(false); } });
     el.cmdrSet.addEventListener('click', () => openPicker());
     el.cmdrChange.addEventListener('click', () => openPicker());
     el.cmdrClear.addEventListener('click', () => setCmdr(''));
@@ -1824,20 +1934,26 @@ footer a{color:inherit}
     });
 
     boot();
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      // A new service worker takes over at once (skipWaiting + claim); if this page already had one, the page itself is now out of date.
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { pendingApp = true; barDismissed = false; renderUpdateBar(); } });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
+    }
   }
   async function boot() {
     await loadDecks();
     try {
       const [arr, m, mo, rt, gc] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc')]);
-      if (gc && gc.ids) setGc(gc.ids);
+      if (gc && gc.ids) { setGc(gc.ids); gcAt = gc.at || 0; }
       if (rt && rt.rows && rt.v === 2) { setRetro(rt.rows); retroUsed = rt.q || ''; }
       if (mo && mo.rows && mo.v === MODERN_VER) { setModern(mo.rows); renderCassie(); }
       if (arr && arr.length && m) {
         meta = m; cards = prepare(arr); findCmdr(); renderCmdr(); afterData();
         el.syncPanel.hidden = true; el.dataBtn.setAttribute('aria-expanded', 'false');
         applyFilters(true);
-        if (!gcSet.size) loadGc();
+        if (!gcSet.size || Date.now() - gcAt > 7 * 864e5) loadGc();
+        setTimeout(() => checkUpdates(false), 4000);
         return;
       }
     } catch (e) { /* storage unavailable: fall through to first-run */ }
