@@ -175,6 +175,9 @@ footer a{color:inherit}
 .credit a{color:inherit}
 .barbtns{display:flex;gap:8px}
 .barbtns b{font-variant-numeric:tabular-nums}
+.barbtns .ghost{white-space:nowrap}
+.bar h1{white-space:nowrap}
+@media (max-width:430px){.bar{gap:8px}.barbtns{gap:6px}.barbtns .ghost{padding-left:11px;padding-right:11px}h1 small{display:none}}
 .mb,.sg-mb{flex:none;border:0;background:none;color:var(--muted);font-size:1.15rem;line-height:1}
 .mb{width:44px;border-left:1px solid var(--line)}
 .sg-mb{width:40px;height:44px}
@@ -244,7 +247,7 @@ footer a{color:inherit}
 <header class="top">
   <div class="bar">
     <h1>Pre-M15<small>Commander</small></h1>
-    <span class="barbtns"><button id="deckBtn" class="ghost" type="button">Deck <b id="deckCount">0</b></button><button id="dataBtn" class="ghost" type="button" aria-expanded="false" aria-controls="syncPanel">Data</button></span>
+    <span class="barbtns"><button id="deckBtn" class="ghost" type="button">Deck <b id="deckCount">0</b></button><button id="dataBtn" class="ghost" type="button" aria-expanded="false" aria-controls="syncPanel">Updates</button><button id="fbOpen" class="ghost" type="button" hidden>Feedback</button></span>
   </div>
   <input id="q" type="search" placeholder="Search name, type or rules text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search cards">
   <div class="cmdr" id="cmdrRow">
@@ -329,7 +332,7 @@ footer a{color:inherit}
     </div>
     <div class="status" id="status" aria-live="polite"></div>
     <div class="err" id="err" role="alert" hidden></div>
-    <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><button id="fbOpen" class="ghost" type="button" hidden>Send feedback</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
+    <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
     <details id="syncDiff" hidden><summary id="syncDiffSum"></summary><div id="syncDiffBody"></div></details>
     <p class="status" id="appVer"></p>
   </section>
@@ -719,7 +722,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v36'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v37'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1984,7 +1987,7 @@ footer a{color:inherit}
       el.ioShare.addEventListener('click', () => { navigator.share({ title: active().name, text: exportText() }).catch(() => {}); });
     }
     el.ioImport.addEventListener('click', () => {
-      if (!cards.length) { el.ioMsg.textContent = 'Download the card list first (Data button).'; return; }
+      if (!cards.length) { el.ioMsg.textContent = 'Download the card list first (Updates button).'; return; }
       const r = importText(el.ioText.value);
       el.ioMsg.textContent = 'Added ' + r.added + ' card' + (r.added === 1 ? '' : 's') + '.' +
         (r.consp ? ' Set the conspiracy slot.' : '') +

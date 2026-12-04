@@ -23,7 +23,7 @@ Files will not work, because phones block storage and service workers on file://
   run in that identity; "Exactly" shows only that identity.
 - Filters: card type, max mana value, sort (name, mana value, EDHREC popularity, oldest).
 - Cards Scryfall lists as banned or not legal in Commander are flagged; a checkbox hides them.
-- Data > Update cards refreshes the list. Scryfall allows only 2 searches a second, so the download takes a minute or two. If Scryfall blocks it, the app waits and retries, and if it still stops you can tap Resume to continue from where it left off.
+- Updates > Update cards refreshes the list. Scryfall allows only 2 searches a second, so the download takes a minute or two. If Scryfall blocks it, the app waits and retries, and if it still stops you can tap Resume to continue from where it left off.
 
 Card data and images: Scryfall. Unofficial; not affiliated with Wizards of the Coast.
 
@@ -125,12 +125,12 @@ Every deck has a second command-zone slot for a Conspiracy, set up like a "partn
 ## Update prompts
 - **New app version:** the app checks for a new release on launch and whenever you come back to it. When one has been installed, a banner at the top says "A new version of the app is ready" with a **Reload** button. (When you publish a new version, bump `VERSION` in `sw.js` and `APP_VER` in `index.html`.)
 - **New card data:** at launch (at most every 6 hours) the app asks Scryfall for the timestamp of its daily card data. If Scryfall's data is at least a week newer than your saved list, a banner offers **Update cards**; ✕ snoozes it for 3 days. Scryfall does not publish a changelog, so the timestamp is the signal: it means *something* may have changed (legalities, errata, new printings), not that it definitely has. A version of the app that needs fields your saved list lacks also prompts for a fresh download (`DATA_VER` in `index.html`).
-- **Check for updates:** in Data there is a **Check for updates** button that checks the app and the data right away and says whether you are current, even for small gaps.
-- **What changed:** after each update the Data panel lists the cards whose legality changed, whose rules text or name changed (errata), and any added or removed, so you can see what the update actually did. The first download has nothing to compare with.
+- **Check for updates:** in Updates there is a **Check for updates** button that checks the app and the data right away and says whether you are current, even for small gaps.
+- **What changed:** after each update the Updates panel lists the cards whose legality changed, whose rules text or name changed (errata), and any added or removed, so you can see what the update actually did. The first download has nothing to compare with.
 - The Game Changer list is also refreshed in the background about once a week.
 
 ## Feedback form
-Data → **Send feedback** opens a form for feature ideas, design feedback and bug reports (type, message, optional email for a reply). It sends the type, message, optional email, app version and browser string; no deck or card data. A hidden spam trap and a 30-second limit between sends keep bots out.
+The **Feedback** button next to Updates opens a form for feature ideas, design feedback and bug reports (type, message, optional email for a reply). It sends the type, message, optional email, app version and browser string; no deck or card data. A hidden spam trap and a 30-second limit between sends keep bots out.
 
 The app is a static site, so submissions go to a form service that emails them to you. To switch it on:
 1. Create a free form at [formspree.io](https://formspree.io) (or [web3forms.com](https://web3forms.com)) that sends to your email.
