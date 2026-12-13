@@ -139,3 +139,18 @@ The app is a static site, so submissions go to a form service that emails them t
 4. Commit, then bump `VERSION` in `sw.js` and `APP_VER` in `index.html` as usual.
 
 Until `FEEDBACK_URL` is set, the Send feedback button stays hidden.
+
+## Export to Moxfield
+The deck sheet has an **Export to Moxfield** button. It copies your list in Moxfield's text format with the printing you picked for each card (`1 Sol Ring (LEA) 270`, foils marked `*F*`; cards with no printing picked are plain names), then opens Moxfield's import page where you paste it. Commander and conspiracy go under a `Commander` heading, the rest under `Deck`, and the maybe board under `Maybeboard`.
+
+Moxfield does not offer a public way for a website to create decks in someone's account, so the last step (pasting) is theirs. Check the first import to see that Moxfield reads the headings the way you expect.
+
+**Sending a copy to the app's creator:** below the button is a checkbox, "Also send a copy of this decklist (with its name) to the app's creator". It is always visible, **unticked by default**, and remembers the person's choice. When ticked, the list, deck name, commander, conspiracy and card count go to the same Formspree form as the feedback form (so they count toward Formspree's monthly limit); nothing is sent when it is unticked. To start it ticked, set `SHARE_DEFAULT = true` near the top of the script. The checkbox text must stay accurate if you change what is sent.
+
+## Share deck link
+**Share deck link** (deck sheet, next to Export to Moxfield) makes a link that contains the whole deck: name, commander, conspiracy, quantities, maybe board and the printing picked for each card. On a phone it opens the share sheet; elsewhere it copies the link. Opening the link offers to add the deck as a **new** deck (it never overwrites one), and the printings are looked up from Scryfall in the background.
+
+The deck lives in the part of the link after the `#`, which browsers never send to any server, so sharing a link involves no account, no form service and nothing is sent to you. Links are about 1.5–3 KB. If someone opens a link before downloading the card list they are asked to download it first. Cards that are not in this format are skipped and counted. Note that a link tapped on an iPhone opens in Safari, which keeps its own saved decks and card list separately from the version installed on the Home Screen.
+
+## Visual spoiler (mtg.wtf)
+**Visual spoiler (mtg.wtf)** copies your list as one plain list (commander and conspiracy first, then the deck, each line with the printing you picked, like `1 Sol Ring (LEA) 270`) and opens [mtg.wtf/deck/visualize](https://mtg.wtf/deck/visualize), a free deck visualizer. Paste the list into its box, tap Submit, then save or share the picture it makes. The page has no documented link or API for pre-filling a deck, so the paste step is the person's. The maybe board is left out. Check the first result: if mtg.wtf does not read the `(SET) number` part or the commander line the way you want, say so and the list format can be changed.

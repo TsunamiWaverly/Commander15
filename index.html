@@ -203,6 +203,8 @@ footer a{color:inherit}
 .dn{flex:1;min-width:0;font-family:var(--serif);font-weight:600;overflow-wrap:anywhere}
 .qc{display:flex;align-items:center;gap:2px;flex:none}
 .ownbar{display:grid;gap:8px;margin:8px 0 4px}
+.moxbar{display:grid;gap:8px;margin:10px 0 4px}
+.moxbar .status:empty{display:none}
 .ownbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #prAny.on{outline:2px solid var(--accent)}
 .prbtn{display:block;font-size:.74rem;color:var(--muted);margin-top:1px}
@@ -388,6 +390,13 @@ footer a{color:inherit}
         <p class="status" id="buyMsg" aria-live="polite"></p>
       </div>
     </div>
+    <div class="moxbar">
+      <button id="moxBtn" class="btn alt" type="button">Export to Moxfield</button>
+      <button id="linkBtn" class="btn alt" type="button">Share deck link</button>
+      <button id="spoilBtn" class="btn alt" type="button">Visual spoiler (mtg.wtf)</button>
+      <label class="check" for="moxShare" id="moxShareWrap" hidden><input id="moxShare" type="checkbox"> Also send a copy of this decklist (with its name) to the app's creator. Nothing else is sent.</label>
+      <p class="status" id="moxMsg" aria-live="polite"></p>
+    </div>
     <div id="deckList"></div>
     <details class="io">
       <summary>Import, export or delete</summary>
@@ -525,6 +534,8 @@ footer a{color:inherit}
   // while it is empty the Send feedback button stays hidden. FEEDBACK_KEY is only needed by services that want an access key.
   const FEEDBACK_URL = 'https://formspree.io/f/xgaywraq';
   const FEEDBACK_KEY = '';
+  // Whether the "send a copy of my decklist" box on the Moxfield export starts ticked. It is always shown and the choice is remembered.
+  const SHARE_DEFAULT = false;
   const QUERY = 'date<m15 game:paper';
   const IMG_BASE = 'https://cards.scryfall.io/';
   // Second query pulls in every silver-border card, which Scryfall hides from ordinary searches.
@@ -569,7 +580,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -722,7 +733,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v38'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v41'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -772,7 +783,8 @@ footer a{color:inherit}
   }
   function renderUpdateBar() {
     let msg = '', go = '';
-    if (pendingApp) { msg = 'A new version of the app is ready.'; go = 'Reload'; }
+    if (pendingShare) { msg = 'Shared deck “' + (pendingShare.n || 'Shared deck') + '” (' + pendingShare.d.length + ' cards).' + (cards.length ? '' : ' Download the card list first.'); go = cards.length ? 'Open' : 'Update cards'; }
+    else if (pendingApp) { msg = 'A new version of the app is ready.'; go = 'Reload'; }
     else if (pendingData) { msg = pendingData.format ? 'This version needs a fresh card download.' : 'Scryfall has newer card data (legalities, errata).'; go = 'Update cards'; }
     el.updateBar.hidden = !msg || barDismissed;
     el.updateMsg.textContent = msg; el.updateGo.textContent = go;
@@ -971,6 +983,7 @@ footer a{color:inherit}
     } catch (e) { /* offline or blocked: labels stay as they were */ } finally { gcBusy = false; }
   }
   function afterData() {
+    renderUpdateBar();
     renderDiff();
     el.appVer.textContent = 'App ' + APP_VER.replace('prem15-', '') + (meta && meta.bulkAt ? ' · Scryfall data as of ' + new Date(meta.bulkAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
     el.syncTitle.textContent = 'Card list';
@@ -1813,6 +1826,140 @@ footer a{color:inherit}
     if (mb.length) { lines.push('', 'Maybeboard'); mb.sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).forEach(n => lines.push('1 ' + n)); }
     return lines.join('\n');
   }
+  // Moxfield list: every card with the printing picked for the deck, as "1 Sol Ring (LEA) 270" plus *F* for foils.
+  function moxfieldText() {
+    const d = active(), pr1 = c => { const p = (d.prints || {})[c.i]; return p && p.s && p.cn ? ' (' + p.s.toUpperCase() + ') ' + p.cn + (p.foil ? ' *F*' : '') : ''; };
+    const line = (n, c) => n + ' ' + frontName(c) + pr1(c);
+    const byName = (a, b) => (a.c.n.toLowerCase() < b.c.n.toLowerCase() ? -1 : 1);
+    const lines = [], cz = [];
+    if (cmdrCard) cz.push(line(1, cmdrCard));
+    const cs = conspCard(); if (cs) cz.push(line(1, cs));
+    if (cz.length) lines.push('Commander', ...cz, '', 'Deck');
+    const main = []; for (const k in d.cards) { const c = idx.get(k); if (c) main.push({ c, q: d.cards[k] }); }
+    main.sort(byName).forEach(e => lines.push(line(e.q, e.c)));
+    const mb = []; for (const k in (d.maybe || {})) { const c = idx.get(k); if (c) mb.push({ c }); }
+    if (mb.length) { lines.push('', 'Maybeboard'); mb.sort(byName).forEach(e => lines.push(line(1, e.c))); }
+    return lines.join('\n');
+  }
+  // Optional, opt-in copy of the list to the app's creator through the same form service as the feedback form.
+  async function shareDeckCopy(text) {
+    const d = active(), body = { type: 'Shared decklist', subject: 'Pre-M15 decklist: ' + d.name, _subject: 'Pre-M15 decklist: ' + d.name,
+      deck_name: d.name, commander: cmdrCard ? cmdrCard.n : '', conspiracy: conspCard() ? conspCard().n : '', cards: deckTotal(), message: text, app: APP_VER };
+    if (FEEDBACK_KEY) body.access_key = FEEDBACK_KEY;
+    const r = await fetch(FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+  }
+  /* ---------- share links: the whole deck, with printings, packed into the part of the URL after # (never sent to any server) ---------- */
+  const b64uEnc = u8 => { let b = ''; u8.forEach(x => { b += String.fromCharCode(x); }); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const b64uDec = t => { const b = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  async function pipeBytes(u8, stream) { const out = new Response(new Blob([u8]).stream().pipeThrough(stream)); return new Uint8Array(await out.arrayBuffer()); }
+  // Pure: the deck as a small object. Cards are written by name so the link does not depend on oracle ids.
+  function deckToShare() {
+    const d = active(), pt = c => { const p = (d.prints || {})[c.i]; return p && p.s && p.cn ? [p.s, p.cn, p.foil ? 1 : 0] : []; };
+    const row = (c, q) => [frontName(c), q].concat(pt(c));
+    const main = [], mb = [];
+    for (const k in d.cards) { const c = idx.get(k); if (c) main.push(row(c, d.cards[k])); }
+    for (const k in (d.maybe || {})) { const c = idx.get(k); if (c) mb.push(row(c, 1)); }
+    const cs = conspCard();
+    return { v: 1, n: d.name, k: cmdrCard ? row(cmdrCard, 1) : null, x: cs ? row(cs, 1) : null, d: main, b: mb };
+  }
+  async function encodeShare(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'function') { try { return 'z' + b64uEnc(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch (e) { /* fall through */ } }
+    return 'j' + b64uEnc(raw);
+  }
+  async function decodeShare(t) {
+    try {
+      const u8 = b64uDec(t.slice(1));
+      const raw = t[0] === 'z' ? await pipeBytes(u8, new DecompressionStream('deflate-raw')) : u8;
+      const o = JSON.parse(new TextDecoder().decode(raw));
+      return o && o.v === 1 && Array.isArray(o.d) ? o : null;
+    } catch (e) { return null; }
+  }
+  const shareUrl = async () => location.origin + location.pathname + '#deck=' + await encodeShare(deckToShare());
+  async function shareLink() {
+    if (!deckTotal() && !conspCard()) { el.moxMsg.textContent = 'Add some cards first.'; return; }
+    const url = await shareUrl();
+    if (navigator.share) { try { await navigator.share({ title: active().name, url }); el.moxMsg.textContent = 'Link shared.'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    el.moxMsg.textContent = (await copyText(url)) ? 'Link copied (' + url.length + ' characters). Anyone who opens it can add this deck, printings included.' : 'Could not copy; long-press this link instead: ' + url;
+  }
+  let pendingShare = null;
+  async function readShareHash() {
+    const m = /^#deck=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (!m) return;
+    pendingShare = await decodeShare(m[1]);
+    if (!pendingShare) { toast('That deck link could not be read'); history.replaceState(null, '', location.pathname + location.search); return; }
+    barDismissed = false; renderUpdateBar();
+  }
+  async function postJson(url, body) {
+    for (let a = 0; a < 3; a++) {
+      await pace();
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 429 || r.status >= 500) { await sleep(3000 * (a + 1)); continue; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }
+    throw new Error('Scryfall is busy');
+  }
+  function openShared() {
+    const sh = pendingShare; if (!sh || !cards.length) return;
+    const byName = n => nameIdx.get(norm(n)), miss = [], want = [];
+    const d = { id: uid(), name: sh.n || 'Shared deck', cmdr: '', cards: {}, own: {}, prints: {}, maybe: {} };
+    const keep = (r, c) => { if (r[2] && r[3]) want.push({ oid: c.i, s: r[2], cn: String(r[3]), foil: !!r[4] }); };
+    const k = sh.k && byName(sh.k[0]); if (k) { d.cmdr = k.i; keep(sh.k, k); } else if (sh.k) miss.push(sh.k[0]);
+    const x = sh.x && byName(sh.x[0]); if (x) { d.consp = x.i; keep(sh.x, x); } else if (sh.x) miss.push(sh.x[0]);
+    for (const r of sh.d) { const c = byName(r[0]); if (c) { d.cards[c.i] = Math.max(1, +r[1] || 1); keep(r, c); } else miss.push(r[0]); }
+    for (const r of (sh.b || [])) { const c = byName(r[0]); if (c && !d.cards[c.i]) { d.maybe[c.i] = true; keep(r, c); } else if (!c) miss.push(r[0]); }
+    decks.push(d); switchDeck(d.id);
+    history.replaceState(null, '', location.pathname + location.search); pendingShare = null; renderUpdateBar();
+    el.deckSheet.hidden = false; renderDeck();
+    toast('Opened “' + d.name + '” · ' + deckTotal() + ' cards' + (miss.length ? ' · ' + miss.length + ' not in this format' : ''));
+    resolveSharedPrints(d, want);
+    return { d, miss };
+  }
+  // The link carries only set + collector number for each printing; Scryfall fills in the picture and name in two or three requests.
+  async function resolveSharedPrints(d, want) {
+    try {
+      for (let i = 0; i < want.length; i += 75) {
+        const chunk = want.slice(i, i + 75);
+        const res = await postJson(API + '/cards/collection', { identifiers: chunk.map(w => ({ set: w.s, collector_number: w.cn })) });
+        for (const x of res.data || []) {
+          const w = chunk.find(q => q.s === x.set && q.cn === (x.collector_number || '')); if (!w) continue;
+          const m = slim(x); d.prints[w.oid] = { id: x.id, s: x.set, cn: x.collector_number || '', sn: x.set_name || x.set, y: m.y, im: m.im, foil: w.foil };
+        }
+      }
+      if (activeId === d.id) afterDeckChange(); else saveDecks();
+    } catch (e) { toast('Printings could not be loaded; the deck is there with any printing.'); }
+  }
+  // One plain list, commander and conspiracy first, no headings or blank lines (a blank line can read as "sideboard" elsewhere).
+  function spoilerText() {
+    const d = active(), pr1 = c => { const p = (d.prints || {})[c.i]; return p && p.s && p.cn ? ' (' + p.s.toUpperCase() + ') ' + p.cn : ''; };
+    const line = (n, c) => n + ' ' + frontName(c) + pr1(c);
+    const lines = [], cs = conspCard();
+    if (cmdrCard) lines.push(line(1, cmdrCard));
+    if (cs) lines.push(line(1, cs));
+    const main = []; for (const k in d.cards) { const c = idx.get(k); if (c) main.push({ c, q: d.cards[k] }); }
+    main.sort((a, b) => (a.c.n.toLowerCase() < b.c.n.toLowerCase() ? -1 : 1)).forEach(e => lines.push(line(e.q, e.c)));
+    return lines.join('\n');
+  }
+  async function openSpoiler() {
+    if (!deckTotal() && !conspCard()) { el.moxMsg.textContent = 'Add some cards first.'; return; }
+    const text = spoilerText(), copying = copyText(text);
+    window.open('https://mtg.wtf/deck/visualize', '_blank', 'noopener');
+    el.ioText.value = text;
+    el.moxMsg.textContent = (await copying) ? 'Copied your list with the printings you picked. On mtg.wtf, paste it into the box and tap Submit, then save or share the picture it makes.' : 'mtg.wtf opened. Copy the list from the box under “Import, export or delete” and paste it there.';
+  }
+  async function exportToMoxfield() {
+    if (!deckTotal() && !conspCard()) { el.moxMsg.textContent = 'Add some cards first.'; return; }
+    const text = moxfieldText(), share = FEEDBACK_URL && el.moxShare.checked;
+    const copying = copyText(text);                       // start the copy and the open inside the tap, or iOS blocks them
+    window.open('https://moxfield.com/import', '_blank', 'noopener');
+    const ok = await copying;
+    el.ioText.value = text;
+    let msg = ok ? 'Copied your list with the printings you picked. In Moxfield, paste it into the import box.' : 'Moxfield opened. Copy the list from the box under “Import, export or delete” and paste it there.';
+    if (share) { try { await shareDeckCopy(text); msg += ' A copy was sent to the app’s creator.'; } catch (e) { msg += ' The copy to the app’s creator could not be sent.'; } }
+    el.moxMsg.textContent = msg;
+  }
   function importText(text) {
     const d = active(); let added = 0, side = 0, maybe = 0, consp = 0, newCmdr = ''; const miss = [];
     let section = 'main';
@@ -1896,8 +2043,11 @@ footer a{color:inherit}
     el.fbOpen.addEventListener('click', openFeedback);
     el.fbClose.addEventListener('click', closeFeedback);
     el.fbForm.addEventListener('submit', sendFeedback);
-    el.updateGo.addEventListener('click', () => { if (pendingApp) location.reload(); else runDataUpdate(); });
-    el.updateLater.addEventListener('click', () => { barDismissed = true; if (!pendingApp && pendingData) lsSet('prem15.snooze', String(Date.now())); renderUpdateBar(); });
+    el.updateGo.addEventListener('click', () => { if (pendingShare) { if (cards.length) openShared(); else runDataUpdate(); } else if (pendingApp) location.reload(); else runDataUpdate(); });
+    el.linkBtn.addEventListener('click', shareLink);
+    el.spoilBtn.addEventListener('click', openSpoiler);
+    window.addEventListener('hashchange', readShareHash);
+    el.updateLater.addEventListener('click', () => { if (pendingShare) { pendingShare = null; history.replaceState(null, '', location.pathname + location.search); } barDismissed = true; if (!pendingApp && pendingData) lsSet('prem15.snooze', String(Date.now())); renderUpdateBar(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (swReg) swReg.update().catch(() => {}); checkUpdates(false); } });
     el.cmdrSet.addEventListener('click', () => openPicker());
     el.cmdrChange.addEventListener('click', () => openPicker());
@@ -1977,6 +2127,10 @@ footer a{color:inherit}
     el.buyTcgPaste.addEventListener('click', () => buyAt('tcgpaste'));
     el.buyMp.addEventListener('click', () => buyAt('mp'));
     el.buyCopy.addEventListener('click', async () => { el.buyMsg.textContent = (await copyText(buyLines('mp').join('\n'))) ? 'Copied ' + buyLines('mp').length + ' lines.' : 'Could not copy; use Export under “Import, export or delete”.'; });
+    el.moxShareWrap.hidden = !FEEDBACK_URL;
+    el.moxShare.checked = FEEDBACK_URL && (lsGet('prem15.shareDeck') === null ? SHARE_DEFAULT : lsGet('prem15.shareDeck') === '1');
+    el.moxShare.addEventListener('change', () => lsSet('prem15.shareDeck', el.moxShare.checked ? '1' : '0'));
+    el.moxBtn.addEventListener('click', exportToMoxfield);
     el.ioCopy.addEventListener('click', async () => {
       const t = exportText(); el.ioText.value = t;
       try { await navigator.clipboard.writeText(t); el.ioMsg.textContent = 'Copied ' + deckTotal() + ' cards.'; }
@@ -2006,6 +2160,7 @@ footer a{color:inherit}
   }
   async function boot() {
     await loadDecks();
+    readShareHash();
     try {
       const [arr, m, mo, rt, gc] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc')]);
       if (gc && gc.ids) { setGc(gc.ids); gcAt = gc.at || 0; }
