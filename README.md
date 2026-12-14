@@ -154,3 +154,9 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## Visual spoiler (mtg.wtf)
 **Visual spoiler (mtg.wtf)** copies your list as one plain list (commander and conspiracy first, then the deck, each line with the printing you picked, like `1 Sol Ring (LEA) 270`) and opens [mtg.wtf/deck/visualize](https://mtg.wtf/deck/visualize), a free deck visualizer. Paste the list into its box, tap Submit, then save or share the picture it makes. The page has no documented link or API for pre-filling a deck, so the paste step is the person's. The maybe board is left out. Check the first result: if mtg.wtf does not read the `(SET) number` part or the commander line the way you want, say so and the list format can be changed.
+
+## Ban list rules and Commander Brackets (v42)
+- **Ban-list rule**: a card that is banned in Commander and moves to Game Changer is unbanned here too (Griselbrand and Sylvan Primordial, Dec 14 2026). Your own overrides (Prophet of Kruphix, Mana Crypt, Iona) are always kept.
+- **This format never adds bans**: on first run the app records which cards are banned, and any later Commander ban is ignored (listed in the Updates panel). To pin a card as legal on a fresh install, add its lowercase name to `KEEP_LEGAL`.
+- **Game Changer list patch**: the Dec 14 2026 additions (Entomb, Demonic Consultation, Tainted Pact, Displacer Kitten, Mana Drain, Mox Opal, Mox Amber, Gemstone Caverns, Griselbrand, Sylvan Primordial) and removals (Biorhythm, Coalition Victory, Consecrated Sphinx, Panoptic Mirror) are applied until 28 Dec 2026, after which Scryfall's list is used as is.
+- **Bracket estimate** (deck sheet, above Export): counts Game Changers, permanent fast mana, extra turns, mass land denial and known two-card combos, and shows the lowest bracket the list fits (beta brackets 1–5). Combos and land denial are only partly detectable, so there is a tick box for combos you know about. The maybe board is not counted.

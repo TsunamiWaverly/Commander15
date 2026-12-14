@@ -243,6 +243,10 @@ footer a{color:inherit}
 #syncDiff h4{margin:10px 0 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 #syncDiff ul{margin:0;padding-left:18px}
 @media (prefers-reduced-motion: reduce){.bar-fill,.toast{transition:none}}
+.bracket{margin:8px 0;border:1px solid var(--line,#444);border-radius:10px;padding:6px 10px}
+.bracket summary{cursor:pointer;font-weight:600}
+.btab{width:100%;border-collapse:collapse;font-size:13px}.btab th,.btab td{text-align:left;padding:3px 4px;vertical-align:top;border-top:1px solid rgba(128,128,128,.25)}
+.bracket .muted{opacity:.7;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -335,6 +339,7 @@ footer a{color:inherit}
     <div class="status" id="status" aria-live="polite"></div>
     <div class="err" id="err" role="alert" hidden></div>
     <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
+    <p class="status" id="banNote" hidden></p>
     <details id="syncDiff" hidden><summary id="syncDiffSum"></summary><div id="syncDiffBody"></div></details>
     <p class="status" id="appVer"></p>
   </section>
@@ -390,6 +395,10 @@ footer a{color:inherit}
         <p class="status" id="buyMsg" aria-live="polite"></p>
       </div>
     </div>
+    <details id="bracketBox" class="bracket" hidden>
+      <summary id="bracketSum"></summary>
+      <div id="bracketBody"></div>
+    </details>
     <div class="moxbar">
       <button id="moxBtn" class="btn alt" type="button">Export to Moxfield</button>
       <button id="linkBtn" class="btn alt" type="button">Share deck link</button>
@@ -580,7 +589,7 @@ footer a{color:inherit}
     vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
-    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
+    deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), bracketBox:$('bracketBox'), bracketSum:$('bracketSum'), bracketBody:$('bracketBody'), banNote:$('banNote'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
     ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
@@ -733,7 +742,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v41'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v42'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -772,7 +781,12 @@ footer a{color:inherit}
     for (const k of ['added', 'removed', 'legal', 'text']) { d[k + 'N'] = d[k].length; d[k] = d[k].slice(0, 40); }
     return d;
   }
+  function renderBanNote() {
+    el.banNote.hidden = !ignoredBans.length;
+    if (ignoredBans.length) el.banNote.textContent = 'Banned in Commander but still legal here (this format never adds bans): ' + ignoredBans.slice(0, 12).join(', ') + (ignoredBans.length > 12 ? ' and ' + (ignoredBans.length - 12) + ' more' : '') + '.';
+  }
   function renderDiff() {
+    renderBanNote();
     const d = meta && meta.diff;
     el.syncDiff.hidden = !d;
     if (!d) return;
@@ -961,13 +975,46 @@ footer a{color:inherit}
       renderCassie(); applyFilters(true); renderCmdr(); if (!el.picker.hidden) renderPick();
     }
   }
+  /* ---------- the ban list of this format ----------
+     Rules: (1) the owner's overrides (UNBANNED) are always legal; (2) a card that is banned in Commander and is also on the Game Changers
+     list is unbanned here (that is how Wizards' Dec 14 2026 update treated Griselbrand and Sylvan Primordial); (3) this format never adds
+     bans: a card that was not banned when this app first saw the list (banBase), or has since been unbanned, stays legal if Commander bans it. */
+  const KEEP_LEGAL = new Set([].map(n => n.toLowerCase())); // names to keep legal even if banned and not in banBase (for fresh installs after a new ban)
+  let banBase = null, ignoredBans = [];
+  function syncBanBase(list) {
+    if (!list.length) return;
+    let changed = false;
+    if (banBase === null) { banBase = new Set(list.filter(c => c.l0 === 'banned').map(c => c.i)); changed = true; }
+    else for (const c of list) if (banBase.has(c.i) && c.l0 !== 'banned') { banBase.delete(c.i); changed = true; }
+    if (changed) { try { Promise.resolve(kvPut([['bans', [...banBase]]])).catch(() => {}); } catch (e) { /* ignore */ } }
+  }
+  function applyLegality(list) {
+    list = list || cards; catCounts = {}; ignoredBans = [];
+    for (const c of list) {
+      let l = c.l0, ex = false;
+      if (UNBANNED.has(c.nm)) { ex = l !== 'legal'; l = 'legal'; }
+      else if (l === 'banned') {
+        if (KEEP_LEGAL.has(c.nm)) l = 'legal';
+        else if (banBase && !banBase.has(c.i)) { l = 'legal'; ignoredBans.push(c.n); }
+        else if (isGc(c)) { l = 'legal'; ex = true; }
+      }
+      c.l = l; c.ex = ex; c.cat = catOf(c);
+      if (c.cat) catCounts[c.cat] = (catCounts[c.cat] || 0) + 1;
+    }
+  }
   /* ---------- Game Changers (Scryfall's is:gamechanger list) ---------- */
   let gcSet = new Set(), gcBusy = false, gcAt = 0;
+  // Wizards' Dec 14 2026 changes, applied on top of Scryfall's list until Scryfall has certainly caught up (then its list is trusted as is).
+  const GC_ADD = new Set(['Entomb', 'Demonic Consultation', 'Tainted Pact', 'Displacer Kitten', 'Mana Drain', 'Mox Opal', 'Mox Amber', 'Gemstone Caverns', 'Griselbrand', 'Sylvan Primordial'].map(n => n.toLowerCase()));
+  const GC_DROP = new Set(['Biorhythm', 'Coalition Victory', 'Consecrated Sphinx', 'Panoptic Mirror'].map(n => n.toLowerCase()));
+  const GC_PATCH_UNTIL = Date.UTC(2026, 11, 28);
+  const gcPatch = () => !gcAt || gcAt < GC_PATCH_UNTIL;
   // The three unbanned cards are always labelled Game Changers in this format, whatever Scryfall's list says.
-  const isGc = c => gcSet.has(c.i) || UNBANNED.has(c.nm);
+  const isGc = c => UNBANNED.has(c.nm) || (gcPatch() && GC_ADD.has(c.nm)) || (gcSet.has(c.i) && !(gcPatch() && GC_DROP.has(c.nm)));
   const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '');
   function setGc(ids) { gcSet = new Set(ids || []); }
   function gcRefresh() {
+    applyLegality();
     applyFilters(true);
     if (!el.deckSheet.hidden) renderDeck();
     if (!el.picker.hidden) renderPick();
@@ -996,18 +1043,19 @@ footer a{color:inherit}
   /* ---------- search ---------- */
   function prepare(arr) {
     idx = new Map(); nameIdx = new Map(); themeCounts = null; catCounts = {}; tribalRe = null;
-    return arr.map((c, x) => {
+    const out = arr.map((c, x) => {
       c.x = x; c.b = bitsOf(c.ci); c.nm = norm(c.n);
       c.h = c.nm + '\n' + norm(c.t) + '\n' + norm(c.o) + '\n' + norm(c.k);
       c.ty = norm(c.t);
-      if (UNBANNED.has(c.nm)) { c.ex = c.l !== 'legal'; c.l = 'legal'; }
-      c.cat = catOf(c); if (c.cat) catCounts[c.cat] = (catCounts[c.cat] || 0) + 1;
+      if (c.l0 === undefined) c.l0 = c.l; // Scryfall's own word on it; c.l is what this format decides
       c.cm = (c.ty.includes('legendary') && c.ty.includes('creature')) || /can be your commander/i.test(c.o);
       c.un = /\bbasic\b.*\bland\b/.test(c.ty) || /any number of cards named/i.test(c.o); // not limited to one copy
       idx.set(c.i, c); nameIdx.set(c.nm, c);
       c.nm.split(' // ').forEach(part => { if (!nameIdx.has(part)) nameIdx.set(part, c); });
       return c;
     });
+    syncBanBase(out); applyLegality(out);
+    return out;
   }
   function parseQuery(q) {
     const out = []; const re = /(-?)(?:"([^"]+)"|(\S+))/g; let m;
@@ -1748,7 +1796,76 @@ footer a{color:inherit}
     const warn = (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c);
     return '<li class="drow' + (e.have >= e.q ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + warn + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' + ownBtn(c.i, e.have, e.q) + '<button class="mv" type="button" data-tomb="' + i + '" aria-label="Move ' + n + ' to maybe board">Maybe</button><span class="qc">' + ctl + '</span></li>';
   }
+  /* ---------- Commander Brackets (beta, Dec 14 2026) ---------- */
+  const BRACKETS = {
+    1: ['Exhibition', 'Theme first, rule of cool, no real expectation of winning. About 9 turns of setup.'],
+    2: ['Battlecruiser', 'Core experience: no Game Changers, no combos, no extra-turn chains. About 8 turns.'],
+    3: ['Clash', 'Stronger synergy and a few Game Changers (up to 3), no fast mana. About 7 turns.'],
+    4: ['High-Power', 'Optimized: up to 6 Game Changers, up to 3 permanent fast mana, combos and extra turns allowed. About 5 turns.'],
+    5: ['Unlimited', 'No restrictions: beyond what Bracket 4 allows, or competitive play.']
+  };
+  const PFM = new Set(['Ancient Tomb', 'Chrome Mox', "Gaea's Cradle", 'Gemstone Caverns', 'Grim Monolith', "Lion's Eye Diamond", 'Mana Vault', "Mishra's Workshop", 'Mox Amber', 'Mox Diamond', 'Mox Opal', "Serra's Sanctum"].map(n => n.toLowerCase()));
+  const MLD = new Set(['Armageddon', 'Ravages of War', 'Catastrophe', 'Jokulhaups', 'Obliterate', 'Decree of Annihilation', 'Devastation', 'Ruination', 'Wildfire', 'Impending Disaster', 'Boom // Bust', 'Boom', 'Bust', 'Sunder', 'Rolling Earthquake', 'Apocalypse', 'Cataclysm', 'Epicenter', 'Worldslayer', 'Tectonic Break', 'Global Ruin', 'Balancing Act', 'Numot, the Devastator', 'Acid Rain', 'Winter Orb', 'Stasis', 'Static Orb', 'Hokori, Dust Drinker', 'Blood Moon', 'Magus of the Moon'].map(n => n.toLowerCase()));
+  const MLD_STRICT = new Set(['Armageddon', 'Ravages of War', 'Catastrophe', 'Jokulhaups', 'Obliterate', 'Decree of Annihilation', 'Devastation', 'Ruination', 'Wildfire', 'Impending Disaster', 'Boom // Bust', 'Boom', 'Bust', 'Sunder', 'Apocalypse', 'Cataclysm', 'Epicenter', 'Worldslayer', 'Global Ruin', 'Balancing Act', 'Numot, the Devastator', 'Acid Rain', 'Tectonic Break'].map(n => n.toLowerCase()));
+  const COMBO_PAIRS = [
+    ['Laboratory Maniac', ['Demonic Consultation', 'Tainted Pact']], ['Isochron Scepter', ['Dramatic Reversal']],
+    ['Kiki-Jiki, Mirror Breaker', ['Pestermite', 'Deceiver Exarch', 'Zealous Conscripts', 'Restoration Angel']],
+    ['Splinter Twin', ['Pestermite', 'Deceiver Exarch']], ['Deadeye Navigator', ['Peregrine Drake', 'Palinchron']],
+    ['Peregrine Drake', ['Great Whale', 'Palinchron']], ["Painter's Servant", ['Grindstone']],
+    ['Basalt Monolith', ['Rings of Brighthearth', 'Power Artifact', 'Mesmeric Orb']],
+    ['Mikaeus, the Unhallowed', ['Triskelion', 'Walking Ballista']], ['Dualcaster Mage', ['Twinflame', 'Heat Shimmer', 'Molten Echoes']],
+    ['Sanguine Bond', ['Exquisite Blood']], ['Devoted Druid', ['Vizier of Remedies']], ['Staff of Domination', ['Priest of Titania']],
+    ['Worldgorger Dragon', ['Animate Dead', 'Necromancy', 'Dance of the Dead']]
+  ].map(([a, bs]) => [a.toLowerCase(), bs.map(b => b.toLowerCase())]);
+  const EXTRA_TURN_RE = /\bextra turns?\b|takes? an additional turn|take an additional turn/i;
+  // Pure: rows = [{c: card, q: qty}] (main deck + commander + conspiracy), combo = owner's own "I play a two-card combo" tick
+  function bracketReport(rows, combo) {
+    const names = new Set(rows.map(r => r.c.nm));
+    const gc = rows.filter(r => isGc(r.c)).map(r => r.c.n);
+    const pfm = rows.filter(r => PFM.has(r.c.nm)).map(r => r.c.n);
+    const extra = rows.filter(r => EXTRA_TURN_RE.test(r.c.o || '')).map(r => ({ n: r.c.n, q: r.q }));
+    const extraN = extra.reduce((a, r) => a + r.q, 0);
+    const mld = rows.filter(r => MLD_STRICT.has(r.c.nm) || /destroy all lands|destroy each land|sacrifice all lands/i.test(r.c.o || '')).map(r => r.c.n);
+    const pairs = [];
+    for (const [a, bs] of COMBO_PAIRS) if (names.has(a)) for (const b of bs) if (names.has(b)) pairs.push(rows.find(r => r.c.nm === a).c.n + ' + ' + rows.find(r => r.c.nm === b).c.n);
+    const hasCombo = !!combo || pairs.length > 0;
+    let n;
+    if (mld.length || gc.length > 6 || pfm.length > 3) n = 5;
+    else if (gc.length > 3 || pfm.length > 0 || extraN > 1 || hasCombo) n = 4;
+    else if (gc.length > 0) n = 3;
+    else n = 2;
+    const why = [];
+    if (mld.length) why.push('mass land denial');
+    if (gc.length > 6) why.push('more than 6 Game Changers'); else if (gc.length > 3) why.push('more than 3 Game Changers'); else if (gc.length) why.push(gc.length + ' Game Changer' + (gc.length > 1 ? 's' : ''));
+    if (pfm.length > 3) why.push('more than 3 permanent fast mana'); else if (pfm.length) why.push('permanent fast mana');
+    if (extraN > 1) why.push('multiple extra turns');
+    if (hasCombo) why.push('two-card combo');
+    return { n, gc, pfm, extra, extraN, mld, pairs, combo: !!combo, hasCombo, why, name: BRACKETS[n][0], blurb: BRACKETS[n][1] };
+  }
+  function renderBracket() {
+    const d = active(), rows = [];
+    for (const k in d.cards) { const c = idx.get(k); if (c) rows.push({ c, q: d.cards[k] || 1 }); }
+    if (cmdrCard) rows.push({ c: cmdrCard, q: 1 });
+    const cc = conspCard(); if (cc) rows.push({ c: cc, q: 1 });
+    el.bracketBox.hidden = !rows.length;
+    if (!rows.length) return;
+    const r = bracketReport(rows, d.combo);
+    const list = a => a.length ? esc(a.join(', ')) : '<span class="muted">none</span>';
+    const row = (lab, val, n3, n4) => '<tr><th>' + lab + '</th><td>' + val + '</td><td>' + n3 + '</td><td>' + n4 + '</td></tr>';
+    el.bracketSum.textContent = 'Estimated bracket: ' + r.n + ' · ' + r.name + (r.why.length ? ' (' + r.why.join(', ') + ')' : '');
+    el.bracketBody.innerHTML = '<p class="muted">' + esc(r.blurb) + '</p>' +
+      '<table class="btab"><tr><th></th><th>Your deck</th><th>Bracket 3</th><th>Bracket 4</th></tr>' +
+      row('Game Changers (' + r.gc.length + ')', list(r.gc), 'up to 3', 'up to 6') +
+      row('Permanent fast mana (' + r.pfm.length + ')', list(r.pfm), 'none', 'up to 3') +
+      row('Extra turns (' + r.extraN + ')', list(r.extra.map(e => e.n + (e.q > 1 ? ' ×' + e.q : ''))), 'not intended', 'allowed') +
+      row('Mass land denial', list(r.mld), 'not allowed', 'not allowed') +
+      row('Two-card combos', list(r.pairs.concat(r.combo ? ['(marked by you)'] : [])), 'not allowed', 'allowed') + '</table>' +
+      '<label class="chk"><input type="checkbox" id="comboChk"' + (d.combo ? ' checked' : '') + '> My deck has an intentional two-card combo the app cannot detect</label>' +
+      '<p class="muted">Based on the Commander Brackets beta (Dec 14 2026). This is an estimate of the <b>lowest</b> bracket your card list fits, from card names and rules text. The real bracket is what your pod agrees on; combos and mass land denial are only partly detectable.</p>';
+    const chk = $('comboChk'); if (chk) chk.onchange = () => { d.combo = chk.checked; saveDecks(); renderBracket(); };
+  }
   function renderDeck() {
+    renderBracket();
     const d = active(), total = deckTotal();
     el.deckSel.innerHTML = decks.map(x => '<option value="' + esc(x.id) + '"' + (x.id === d.id ? ' selected' : '') + '>' + esc(x.name || 'Untitled') + '</option>').join('');
     if (document.activeElement !== el.deckName) el.deckName.value = d.name;
@@ -2162,7 +2279,8 @@ footer a{color:inherit}
     await loadDecks();
     readShareHash();
     try {
-      const [arr, m, mo, rt, gc] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc')]);
+      const [arr, m, mo, rt, gc, bans] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc'), kvGet('bans')]);
+      if (Array.isArray(bans)) banBase = new Set(bans);
       if (gc && gc.ids) { setGc(gc.ids); gcAt = gc.at || 0; }
       if (rt && rt.rows && rt.v === 2) { setRetro(rt.rows); retroUsed = rt.q || ''; }
       if (mo && mo.rows && mo.v === MODERN_VER) { setModern(mo.rows); renderCassie(); }
