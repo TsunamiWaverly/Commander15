@@ -574,7 +574,7 @@ footer a{color:inherit}
   const TYPES = ['Creature','Instant','Sorcery','Artifact','Enchantment','Land','Planeswalker','Legendary'];
   const BIT = {W:1,U:2,B:4,R:8,G:16};
   // Cards this format allows even though Scryfall lists them as banned in Commander. Add exact card names here.
-  const UNBANNED = new Set(['Prophet of Kruphix', 'Mana Crypt', 'Iona, Shield of Emeria'].map(n => n.toLowerCase()));
+  const UNBANNED = new Set(['Prophet of Kruphix', 'Mana Crypt', 'Iona, Shield of Emeria', 'Rofellos, Llanowar Emissary'].map(n => n.toLowerCase()));
   const $ = id => document.getElementById(id);
   const el = {
     q:$('q'), results:$('results'), more:$('more'), summary:$('summary'), count:$('count'), clear:$('clear'), empty:$('empty'),
@@ -742,7 +742,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v42'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v43'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;

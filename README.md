@@ -160,3 +160,6 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 - **This format never adds bans**: on first run the app records which cards are banned, and any later Commander ban is ignored (listed in the Updates panel). To pin a card as legal on a fresh install, add its lowercase name to `KEEP_LEGAL`.
 - **Game Changer list patch**: the Dec 14 2026 additions (Entomb, Demonic Consultation, Tainted Pact, Displacer Kitten, Mana Drain, Mox Opal, Mox Amber, Gemstone Caverns, Griselbrand, Sylvan Primordial) and removals (Biorhythm, Coalition Victory, Consecrated Sphinx, Panoptic Mirror) are applied until 28 Dec 2026, after which Scryfall's list is used as is.
 - **Bracket estimate** (deck sheet, above Export): counts Game Changers, permanent fast mana, extra turns, mass land denial and known two-card combos, and shows the lowest bracket the list fits (beta brackets 1–5). Combos and land denial are only partly detectable, so there is a tick box for combos you know about. The maybe board is not counted.
+
+## v43
+- Rofellos, Llanowar Emissary is added to your own overrides (with Prophet of Kruphix, Mana Crypt and Iona): always legal here and always labelled Game Changer.
