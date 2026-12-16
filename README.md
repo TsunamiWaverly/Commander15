@@ -163,3 +163,6 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v43
 - Rofellos, Llanowar Emissary is added to your own overrides (with Prophet of Kruphix, Mana Crypt and Iona): always legal here and always labelled Game Changer.
+
+## v44
+- **Reserved List tag**: cards on the Reserved List (Scryfall's `is:reserved`) get a red "Reserved List" label next to the name in search results, the commander picker, suggestions, the deck and the maybe board. The list is fetched with the Game Changers (first run and weekly) and cached on the device, so no card re-download is needed.

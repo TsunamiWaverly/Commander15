@@ -98,6 +98,7 @@ main{padding-top:12px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .flag{color:var(--danger);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem}
 .flag.foil{color:var(--accent)}
+.rl{display:inline-block;color:#fff;background:#8a2d2d;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 .gc{display:inline-block;color:#6b4a00;background:#f4d77a;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 @media (prefers-color-scheme:dark){.gc{color:#ffe9a8;background:#6b4a00}}
 .detail{padding:0 12px 14px;border-top:1px solid var(--line);display:grid;gap:10px;justify-items:start}
@@ -742,7 +743,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v43'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v44'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1011,7 +1012,10 @@ footer a{color:inherit}
   const gcPatch = () => !gcAt || gcAt < GC_PATCH_UNTIL;
   // The three unbanned cards are always labelled Game Changers in this format, whatever Scryfall's list says.
   const isGc = c => UNBANNED.has(c.nm) || (gcPatch() && GC_ADD.has(c.nm)) || (gcSet.has(c.i) && !(gcPatch() && GC_DROP.has(c.nm)));
-  const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '');
+  // Reserved List (Scryfall's is:reserved), loaded alongside the Game Changers and kept in its own store
+  let rlSet = new Set();
+  const isRl = c => rlSet.has(c.i);
+  const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '') + (isRl(c) ? ' <span class="rl" title="On the Reserved List">Reserved List</span>' : '');
   function setGc(ids) { gcSet = new Set(ids || []); }
   function gcRefresh() {
     applyLegality();
@@ -1027,7 +1031,13 @@ footer a{color:inherit}
       let url = API + '/cards/search?q=' + encodeURIComponent('is:gamechanger') + '&unique=cards';
       for (let n = 0; url && n < 10; n++) { const res = await fetchJson(url); for (const c of res.data) ids.push(c.oracle_id || c.id); url = res.has_more ? res.next_page : ''; }
       if (ids.length) { setGc(ids); gcAt = Date.now(); await kvPut([['gc', { v: 1, ids, at: gcAt }]]); gcRefresh(); }
-    } catch (e) { /* offline or blocked: labels stay as they were */ } finally { gcBusy = false; }
+    } catch (e) { /* offline or blocked: labels stay as they were */ }
+    try {
+      const rids = [];
+      let url = API + '/cards/search?q=' + encodeURIComponent('is:reserved') + '&unique=cards';
+      for (let n = 0; url && n < 20; n++) { const res = await fetchJson(url); for (const c of res.data) rids.push(c.oracle_id || c.id); url = res.has_more ? res.next_page : ''; }
+      if (rids.length) { rlSet = new Set(rids); await kvPut([['rl', { v: 1, ids: rids, at: Date.now() }]]); gcRefresh(); }
+    } catch (e) { /* keep the saved list */ } finally { gcBusy = false; }
   }
   function afterData() {
     renderUpdateBar();
@@ -2279,8 +2289,9 @@ footer a{color:inherit}
     await loadDecks();
     readShareHash();
     try {
-      const [arr, m, mo, rt, gc, bans] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc'), kvGet('bans')]);
+      const [arr, m, mo, rt, gc, bans, rl] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc'), kvGet('bans'), kvGet('rl')]);
       if (Array.isArray(bans)) banBase = new Set(bans);
+      if (rl && rl.ids) rlSet = new Set(rl.ids);
       if (gc && gc.ids) { setGc(gc.ids); gcAt = gc.at || 0; }
       if (rt && rt.rows && rt.v === 2) { setRetro(rt.rows); retroUsed = rt.q || ''; }
       if (mo && mo.rows && mo.v === MODERN_VER) { setModern(mo.rows); renderCassie(); }
@@ -2288,7 +2299,7 @@ footer a{color:inherit}
         meta = m; cards = prepare(arr); findCmdr(); renderCmdr(); afterData();
         el.syncPanel.hidden = true; el.dataBtn.setAttribute('aria-expanded', 'false');
         applyFilters(true);
-        if (!gcSet.size || Date.now() - gcAt > 7 * 864e5) loadGc();
+        if (!gcSet.size || !rlSet.size || Date.now() - gcAt > 7 * 864e5) loadGc();
         setTimeout(() => checkUpdates(false), 4000);
         return;
       }
