@@ -170,3 +170,12 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 ## v45
 - Footer now carries the Wizards Fan Content Policy disclaimer and a Scryfall credit.
 - The home-screen icon was unaltered card art; it is replaced with an original design (no Wizards art, logos or mana symbols).
+
+## v46
+- Sundering Titan and Primeval Titan added to your overrides: always legal here and labelled Game Changer.
+
+## v47: prices and budget
+- **Prices** come from Scryfall (TCGplayer market estimates, USD, updated daily) and are cached on the device for about a day. They are fetched for the cards in the active deck when the deck sheet is open, and show next to each card in the deck list. Search results do not show prices.
+- **Cheapest price** of a card = Scryfall's lowest-priced paper printing (`prefer=usd`), regardless of the printing you pick.
+- **Budget** (deck sheet): the total of the cheapest prices for every card in the deck (commander and conspiracy included, maybe board excluded), regardless of what you own. A bar shows how close you are, and a toast warns when an addition takes the deck over.
+- **Buy the rest**: costs only the cards not marked owned, using the printing (and foil/nonfoil) you picked, otherwise the cheapest. The summary and the Buy panel show the total and how much more it is than the cheapest printings. The printing picker shows each printing's price.

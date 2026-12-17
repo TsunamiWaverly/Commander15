@@ -98,6 +98,13 @@ main{padding-top:12px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .flag{color:var(--danger);font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:.68rem}
 .flag.foil{color:var(--accent)}
+.pricebar{margin:10px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.budrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.budrow input{width:7.5em;font:inherit;padding:4px 6px}
+.budrow .over{color:#b3261e;font-weight:700}.budrow .ok{color:var(--muted)}
+.bar-fill.over{background:#b3261e}
+.px{margin-left:6px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.px.sel{color:var(--accent);font-weight:600}
 .rl{display:inline-block;color:#fff;background:#8a2d2d;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 .gc{display:inline-block;color:#6b4a00;background:#f4d77a;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 @media (prefers-color-scheme:dark){.gc{color:#ffe9a8;background:#6b4a00}}
@@ -377,6 +384,12 @@ footer a{color:inherit}
     <div class="bar-track"><div class="bar-fill" id="deckFill"></div></div>
     <div id="deckIssues" class="issues" aria-live="polite"></div>
     <div class="field"><span class="lab">Mana curve (lands excluded)</span><div id="curve" class="curve"></div></div>
+    <div class="pricebar" id="priceBar">
+      <div class="budrow"><label for="budgetIn">Budget $</label><input id="budgetIn" type="number" inputmode="decimal" min="0" step="1" placeholder="No limit"><span id="budState" aria-live="polite"></span></div>
+      <div class="bar-track" id="budTrack" hidden><div class="bar-fill" id="budFill"></div></div>
+      <div id="priceSum" class="status" aria-live="polite"></div>
+      <div id="priceNote" class="status">Prices are Scryfall's TCGplayer market estimates in USD, updated daily. They are estimates, not a quote.</div>
+    </div>
     <div class="ownbar">
       <div id="ownSum" class="status" aria-live="polite"></div>
       <div class="ownbtns">
@@ -575,7 +588,7 @@ footer a{color:inherit}
   const TYPES = ['Creature','Instant','Sorcery','Artifact','Enchantment','Land','Planeswalker','Legendary'];
   const BIT = {W:1,U:2,B:4,R:8,G:16};
   // Cards this format allows even though Scryfall lists them as banned in Commander. Add exact card names here.
-  const UNBANNED = new Set(['Prophet of Kruphix', 'Mana Crypt', 'Iona, Shield of Emeria', 'Rofellos, Llanowar Emissary'].map(n => n.toLowerCase()));
+  const UNBANNED = new Set(['Prophet of Kruphix', 'Mana Crypt', 'Iona, Shield of Emeria', 'Rofellos, Llanowar Emissary', 'Sundering Titan', 'Primeval Titan'].map(n => n.toLowerCase()));
   const $ = id => document.getElementById(id);
   const el = {
     q:$('q'), results:$('results'), more:$('more'), summary:$('summary'), count:$('count'), clear:$('clear'), empty:$('empty'),
@@ -593,7 +606,7 @@ footer a{color:inherit}
     deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), bracketBox:$('bracketBox'), bracketSum:$('bracketSum'), bracketBody:$('bracketBody'), banNote:$('banNote'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
     deckSumText:$('deckSumText'), deckFill:$('deckFill'), deckIssues:$('deckIssues'), curve:$('curve'), deckList:$('deckList'),
     prSheet:$('prSheet'), prTitle:$('prTitle'), prClose:$('prClose'), prMsg:$('prMsg'), prAny:$('prAny'), prList:$('prList'), buyUseP:$('buyUseP'), buyUsePWrap:$('buyUsePWrap'),
-    ownSum:$('ownSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
+    ownSum:$('ownSum'), priceBar:$('priceBar'), budgetIn:$('budgetIn'), budState:$('budState'), budTrack:$('budTrack'), budFill:$('budFill'), priceSum:$('priceSum'), ownAll:$('ownAll'), ownNone:$('ownNone'), buyBtn:$('buyBtn'), buyBox:$('buyBox'), buyInfo:$('buyInfo'), buyTcg:$('buyTcg'), buyTcgPaste:$('buyTcgPaste'), buyMp:$('buyMp'), buyCopy:$('buyCopy'), buyMsg:$('buyMsg'),
     ioText:$('ioText'), ioCopy:$('ioCopy'), ioShare:$('ioShare'), ioImport:$('ioImport'), deckDel:$('deckDel'), ioMsg:$('ioMsg'), toast:$('toast')
   };
 
@@ -743,7 +756,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v45'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v47'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1631,6 +1644,110 @@ footer a{color:inherit}
     el.toast.textContent = msg; el.toast.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(() => el.toast.classList.remove('show'), 1800);
   }
+  /* ---------- prices ----------
+     Cheapest price per card = Scryfall's lowest-priced paper printing (prefer=usd); used for the budget, whatever you own.
+     Price of a printing you picked = that printing's own price (foil if chosen); used for "Buy the rest". */
+  const PRICE_TTL = 20 * 36e5;
+  let priceLow = {}, pricePr = {}, priceBusy = false, priceLoading = false, priceTimer = 0;
+  const priceFail = new Set(), overWas = {};
+  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+  const money = v => '$' + (v >= 100 ? Math.round(v).toLocaleString() : v.toFixed(2));
+  const cheapOf = pr => { const a = pr ? [num(pr.usd), num(pr.usd_foil), num(pr.usd_etched)].filter(x => x != null) : []; return a.length ? Math.min(...a) : null; };
+  const fresh = e => e && e[e.length - 1] > Date.now() - PRICE_TTL;
+  function storePrint(id, pr) { if (id && pr) pricePr[id] = [num(pr.usd), num(pr.usd_foil), num(pr.usd_etched), Date.now()]; }
+  function printValue(sel) {
+    const e = sel && pricePr[sel.id]; if (!e) return null;
+    const [u, f, t] = e; return sel.foil ? (f != null ? f : t != null ? t : u) : (u != null ? u : f != null ? f : t);
+  }
+  // Cheapest known price of a card; a printing you picked that is cheaper still counts.
+  function cheapPrice(c, d) {
+    const e = priceLow[c.i]; let v = e ? e[0] : null;
+    const sv = printValue(d && d.prints && d.prints[c.i]);
+    return v == null ? sv : (sv != null && sv < v ? sv : v);
+  }
+  // Price of the copy you would buy: the picked printing if any, else the cheapest.
+  function unitPrice(c, d) {
+    const sel = d && d.prints && d.prints[c.i], sv = printValue(sel);
+    if (sv != null) return { v: sv, sel: true };
+    return { v: cheapPrice(c, d), sel: false };
+  }
+  // rows: deckNeeds()-style [{c,q,need}]
+  function costOf(rows, d) {
+    const r = { cheap: 0, buy: 0, buyCheap: 0, unpriced: 0, buyN: 0 };
+    for (const e of rows) {
+      const ch = cheapPrice(e.c, d), u = unitPrice(e.c, d);
+      if (ch == null || u.v == null) { r.unpriced += e.q; continue; }
+      r.cheap += ch * e.q;
+      if (e.need > 0) { r.buy += u.v * e.need; r.buyCheap += ch * e.need; r.buyN += e.need; }
+    }
+    return r;
+  }
+  const pxTag = c => {
+    const d = active(), u = unitPrice(c, d); if (u.v == null) return '';
+    return '<span class="px' + (u.sel ? ' sel' : '') + '" title="' + (u.sel ? 'Price of the printing you picked' : 'Cheapest printing') + ' (each)">' + money(u.v) + '</span>';
+  };
+  function renderPrice() {
+    const d = active(), rows = deckNeeds(), r = costOf(rows, d);
+    const budget = d.budget > 0 ? d.budget : 0;
+    if (document.activeElement !== el.budgetIn) el.budgetIn.value = budget || '';
+    el.priceBar.hidden = !rows.length;
+    const parts = [];
+    parts.push('Deck at cheapest printings: <b>' + money(r.cheap) + '</b>' + (r.unpriced ? ' (' + r.unpriced + ' unpriced)' : ''));
+    if (r.buyN) {
+      const extra = r.buy - r.buyCheap;
+      parts.push('To buy (' + r.buyN + ' cards, your printings): <b>' + money(r.buy) + '</b>' + (extra > 0.005 ? ' <span class="px">+' + money(extra) + ' over cheapest</span>' : ''));
+    } else parts.push('Nothing left to buy');
+    el.priceSum.innerHTML = parts.join('<br>') + (priceLoading ? '<br>Loading prices…' : '');
+    el.budTrack.hidden = !budget;
+    el.budFill.classList.remove('over');
+    if (budget) {
+      const over = r.cheap > budget;
+      el.budFill.style.width = Math.min(100, r.cheap / budget * 100) + '%'; el.budFill.classList.toggle('over', over);
+      el.budState.className = over ? 'over' : 'ok';
+      el.budState.textContent = over ? 'Over by ' + money(r.cheap - budget) : money(budget - r.cheap) + ' left';
+      if (over && overWas[d.id] === false && !priceLoading) toast('Over budget by ' + money(r.cheap - budget));
+      if (!priceLoading) overWas[d.id] = over;
+    } else { el.budState.textContent = ''; delete overWas[d.id]; }
+  }
+  function schedulePrices() {
+    const d = active(); if (priceBusy) return;
+    const need = deckNeeds().some(e => !fresh(priceLow[e.c.i]) && !priceFail.has(e.c.i)) ||
+      Object.values(d.prints || {}).some(sel => !fresh(pricePr[sel.id]) && !priceFail.has(sel.id));
+    if (!need) return;
+    clearTimeout(priceTimer); priceTimer = setTimeout(loadPrices, 500);
+  }
+  async function loadPrices() {
+    if (priceBusy) return; priceBusy = true; priceLoading = true; renderPrice();
+    try {
+      const d = active(), rows = deckNeeds();
+      const want = rows.filter(e => !fresh(priceLow[e.c.i]) && !priceFail.has(e.c.i)).map(e => e.c);
+      for (let i = 0; i < want.length; i += 12) {
+        const grp = want.slice(i, i + 12), got = new Set();
+        try {
+          let url = API + '/cards/search?q=' + encodeURIComponent('(' + grp.map(c => '!"' + c.n.replace(/"/g, '') + '"').join(' or ') + ') game:paper') + '&unique=cards&prefer=usd', pages = 0;
+          while (url && pages++ < 3) {
+            const res = await fetchJson(url);
+            for (const x of res.data) { const v = cheapOf(x.prices); if (x.oracle_id && v != null) { priceLow[x.oracle_id] = [v, Date.now()]; got.add(x.oracle_id); } storePrint(x.id, x.prices); }
+            url = res.has_more ? res.next_page : '';
+          }
+        } catch (e) { /* offline: leave unpriced */ }
+        for (const c of grp) if (!got.has(c.i)) priceFail.add(c.i);
+      }
+      const ids = Object.values(d.prints || {}).filter(sel => !fresh(pricePr[sel.id]) && !priceFail.has(sel.id)).map(sel => sel.id);
+      for (let i = 0; i < ids.length; i += 75) {
+        const chunk = ids.slice(i, i + 75);
+        try {
+          const res = await postJson(API + '/cards/collection', { identifiers: chunk.map(id => ({ id })) });
+          for (const x of res.data || []) { storePrint(x.id, x.prices); const k = chunk.indexOf(x.id); if (k >= 0) chunk[k] = null; }
+        } catch (e) { /* ignore */ }
+        for (const id of chunk) if (id) priceFail.add(id);
+      }
+      try { await kvPut([['prices', { v: 1, low: priceLow, pr: pricePr }]]); } catch (e) { /* ignore */ }
+    } finally {
+      priceBusy = false; priceLoading = false;
+      if (!el.deckSheet.hidden) renderDeck(); else renderPrice();
+    }
+  }
   /* ---------- owned checklist + buying the rest ---------- */
   // d.own = {oracleId: copies you already have}. The commander counts too.
   function deckNeeds() {
@@ -1677,7 +1794,7 @@ footer a{color:inherit}
       const res = await fetchJson(url);
       for (const x of res.data) {
         const m = slim(x);
-        out.push({ id: x.id, s: x.set, cn: x.collector_number || '', sn: x.set_name || x.set, y: m.y, im: m.im, fin: x.finishes || ['nonfoil'] });
+        storePrint(x.id, x.prices); out.push({ id: x.id, s: x.set, cn: x.collector_number || '', sn: x.set_name || x.set, y: m.y, im: m.im, fin: x.finishes || ['nonfoil'] });
       }
       url = res.has_more ? res.next_page : null;
     }
@@ -1688,11 +1805,12 @@ footer a{color:inherit}
     el.prAny.classList.toggle('on', !cur);
     el.prList.innerHTML = prCur.list.map((p, i) => {
       const sel = cur && cur.id === p.id;
+      const pv = pricePr[p.id], pf = pv ? (pv[1] != null ? pv[1] : pv[2]) : null;
       const btn = (f, label) => '<button type="button" data-pi="' + i + '" data-foil="' + f + '" aria-pressed="' + (!!sel && cur.foil === (f === '1')) + '">' + label + '</button>';
       const hasN = p.fin.includes('nonfoil'), hasF = p.fin.includes('foil') || p.fin.includes('etched');
       return '<li class="sg-row prrow"><img class="sthumb" loading="lazy" alt="" src="' + (p.im ? IMG_BASE + 'small/' + esc(p.im) : '') + '">' +
         '<span class="sg-body"><span class="name">' + esc(p.sn) + '</span><span class="sg-stats">' + esc(p.s.toUpperCase()) + ' #' + esc(p.cn) + ' · ' + esc(p.y) + '</span>' +
-        '<span class="pfin">' + (hasN ? btn('0', 'Nonfoil') : '') + (hasF ? btn('1', 'Foil') : '') + '</span></span></li>';
+        '<span class="pfin">' + (hasN ? btn('0', 'Nonfoil' + (pv && pv[0] != null ? ' ' + money(pv[0]) : '')) : '') + (hasF ? btn('1', 'Foil' + (pf != null ? ' ' + money(pf) : '')) : '') + '</span></span></li>';
     }).join('');
   }
   async function openPrints(oid) {
@@ -1727,10 +1845,10 @@ footer a{color:inherit}
   }
   async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
   function openBuy() {
-    const lines = buyLines('mp');
+    const lines = buyLines('mp'), cost = costOf(deckNeeds(), active());
     el.buyUsePWrap.hidden = !deckNeeds().some(e => e.need > 0 && (active().prints || {})[e.c.i]);
     if (!lines.length) { toast('Nothing left to buy'); return; }
-    el.buyInfo.textContent = lines.length + ' cards (' + lines.reduce((n, l) => n + parseInt(l, 10), 0) + ' copies) not marked as owned. Cards with no printing picked can be any printing, so the cheapest is chosen. Neither store lets a page fill your cart for you: the list opens ready to add, and you tap Add to cart there.';
+    el.buyInfo.textContent = lines.length + ' cards (' + lines.reduce((n, l) => n + parseInt(l, 10), 0) + ' copies) not marked as owned' + (cost.buyN && !cost.unpriced ? ', about ' + money(cost.buy) + ' with the printings you picked' + (cost.buy - cost.buyCheap > 0.005 ? ' (' + money(cost.buyCheap) + ' at the cheapest printings)' : '') : '') + '. Cards with no printing picked can be any printing, so the cheapest is chosen. Neither store lets a page fill your cart for you: the list opens ready to add, and you tap Add to cart there.';
     el.buyMsg.textContent = ''; el.buyBox.hidden = !el.buyBox.hidden;
   }
   async function buyAt(store) {
@@ -1804,7 +1922,7 @@ footer a{color:inherit}
       ? '<button class="qb" type="button" data-act="dec" data-i="' + i + '" aria-label="Remove one ' + n + '">−</button><span class="qn">' + e.q + '</span><button class="qb" type="button" data-act="inc" data-i="' + i + '" aria-label="Add one ' + n + '">+</button>'
       : '<button class="qb" type="button" data-act="rm" data-i="' + i + '" aria-label="Remove ' + n + '">✕</button>';
     const warn = (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c);
-    return '<li class="drow' + (e.have >= e.q ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + warn + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' + ownBtn(c.i, e.have, e.q) + '<button class="mv" type="button" data-tomb="' + i + '" aria-label="Move ' + n + ' to maybe board">Maybe</button><span class="qc">' + ctl + '</span></li>';
+    return '<li class="drow' + (e.have >= e.q ? ' have' : '') + '"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + warn + printBtn(c.i) + pxTag(c) + '</span><span class="cost">' + syms(c.mc) + '</span>' + ownBtn(c.i, e.have, e.q) + '<button class="mv" type="button" data-tomb="' + i + '" aria-label="Move ' + n + ' to maybe board">Maybe</button><span class="qc">' + ctl + '</span></li>';
   }
   /* ---------- Commander Brackets (beta, Dec 14 2026) ---------- */
   const BRACKETS = {
@@ -1912,11 +2030,11 @@ footer a{color:inherit}
     mlist.sort((a, b) => a.cmc - b.cmc || (a.nm < b.nm ? -1 : 1));
     if (mlist.length) html += '<h3 class="gh maybe-h">Maybe board<span>' + mlist.length + '</span></h3><ul class="dl">' + mlist.map(c => {
       const i = esc(c.i), n = esc(c.n), off = cmdrCard && (c.b & ~cmdrCard.b);
-      return '<li class="drow mrow"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c) + (off ? ' <span class="flag">Off-color</span>' : '') + printBtn(c.i) + '</span><span class="cost">' + syms(c.mc) + '</span>' +
+      return '<li class="drow mrow"><span class="dn"><button class="linkbtn" type="button" data-v="' + i + '">' + n + '</button>' + (c.l === 'legal' ? '' : ' <span class="flag">' + esc(legLabel(c)) + '</span>') + gcTag(c) + (off ? ' <span class="flag">Off-color</span>' : '') + printBtn(c.i) + pxTag(c) + '</span><span class="cost">' + syms(c.mc) + '</span>' +
         '<button class="mv" type="button" data-mv="' + i + '" aria-label="Move ' + n + ' to deck">To deck</button><span class="qc"><button class="qb" type="button" data-mrm="' + i + '" aria-label="Remove ' + n + ' from maybe board">✕</button></span></li>';
     }).join('') + '</ul>';
     el.deckList.innerHTML = html || '<p class="empty">No cards yet. Tap + on a search result to add it, or ☆ to keep it on your maybe board.</p>';
-    renderOwn();
+    renderOwn(); renderPrice(); schedulePrices();
   }
   function openDeck() { el.deckSheet.hidden = false; document.body.style.overflow = 'hidden'; el.ioMsg.textContent = ''; renderDeck(); }
   function closeDeck() { el.deckSheet.hidden = true; document.body.style.overflow = ''; }
@@ -2250,6 +2368,7 @@ footer a{color:inherit}
     el.ownAll.addEventListener('click', () => setAllOwned(true));
     el.ownNone.addEventListener('click', () => setAllOwned(false));
     el.buyBtn.addEventListener('click', openBuy);
+    el.budgetIn.addEventListener('input', () => { const d = active(), v = parseFloat(el.budgetIn.value); if (v > 0) d.budget = v; else delete d.budget; delete overWas[d.id]; saveDecks(); renderPrice(); });
     el.buyTcg.addEventListener('click', () => buyAt('tcg'));
     el.buyTcgPaste.addEventListener('click', () => buyAt('tcgpaste'));
     el.buyMp.addEventListener('click', () => buyAt('mp'));
@@ -2289,9 +2408,10 @@ footer a{color:inherit}
     await loadDecks();
     readShareHash();
     try {
-      const [arr, m, mo, rt, gc, bans, rl] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc'), kvGet('bans'), kvGet('rl')]);
+      const [arr, m, mo, rt, gc, bans, rl, pz] = await Promise.all([kvGet('cards'), kvGet('meta'), kvGet('modern'), kvGet('retro'), kvGet('gc'), kvGet('bans'), kvGet('rl'), kvGet('prices')]);
       if (Array.isArray(bans)) banBase = new Set(bans);
       if (rl && rl.ids) rlSet = new Set(rl.ids);
+      if (pz && pz.low) { priceLow = pz.low; pricePr = pz.pr || {}; }
       if (gc && gc.ids) { setGc(gc.ids); gcAt = gc.at || 0; }
       if (rt && rt.rows && rt.v === 2) { setRetro(rt.rows); retroUsed = rt.q || ''; }
       if (mo && mo.rows && mo.v === MODERN_VER) { setModern(mo.rows); renderCassie(); }
