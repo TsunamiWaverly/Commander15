@@ -349,7 +349,7 @@ footer a{color:inherit}
   <ol id="results"></ol>
   <div id="empty" class="empty" hidden>No cards match. Try fewer words or clear a filter.</div>
   <div id="more" aria-hidden="true" hidden></div>
-  <footer>Card data and images from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. Magic: The Gathering is a trademark of Wizards of the Coast. This app is unofficial.</footer>
+  <footer>Pre-M15 Commander is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and images are provided by <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>, which is not affiliated with this app.</footer>
 </main>
 
 <div id="deckSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Deck builder" hidden>
@@ -743,7 +743,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v44'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v45'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;

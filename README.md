@@ -166,3 +166,7 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v44
 - **Reserved List tag**: cards on the Reserved List (Scryfall's `is:reserved`) get a red "Reserved List" label next to the name in search results, the commander picker, suggestions, the deck and the maybe board. The list is fetched with the Game Changers (first run and weekly) and cached on the device, so no card re-download is needed.
+
+## v45
+- Footer now carries the Wizards Fan Content Policy disclaimer and a Scryfall credit.
+- The home-screen icon was unaltered card art; it is replaced with an original design (no Wizards art, logos or mana symbols).
