@@ -179,3 +179,6 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 - **Cheapest price** of a card = Scryfall's lowest-priced paper printing (`prefer=usd`), regardless of the printing you pick.
 - **Budget** (deck sheet): the total of the cheapest prices for every card in the deck (commander and conspiracy included, maybe board excluded), regardless of what you own. A bar shows how close you are, and a toast warns when an addition takes the deck over.
 - **Buy the rest**: costs only the cards not marked owned, using the printing (and foil/nonfoil) you picked, otherwise the cheapest. The summary and the Buy panel show the total and how much more it is than the cheapest printings. The printing picker shows each printing's price.
+
+## v48
+- Cards on the Commander Brackets permanent fast mana list (Moxen like Mox Opal, Mana Vault, Gaea's Cradle, Ancient Tomb and so on) get a green "Fast mana" label next to the Game Changer label.

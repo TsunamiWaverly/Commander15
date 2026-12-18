@@ -105,6 +105,7 @@ main{padding-top:12px}
 .bar-fill.over{background:#b3261e}
 .px{margin-left:6px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .px.sel{color:var(--accent);font-weight:600}
+.fm{display:inline-block;color:#fff;background:#1f6f5c;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 .rl{display:inline-block;color:#fff;background:#8a2d2d;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 .gc{display:inline-block;color:#6b4a00;background:#f4d77a;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
 @media (prefers-color-scheme:dark){.gc{color:#ffe9a8;background:#6b4a00}}
@@ -756,7 +757,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v47'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v48'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1028,7 +1029,7 @@ footer a{color:inherit}
   // Reserved List (Scryfall's is:reserved), loaded alongside the Game Changers and kept in its own store
   let rlSet = new Set();
   const isRl = c => rlSet.has(c.i);
-  const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '') + (isRl(c) ? ' <span class="rl" title="On the Reserved List">Reserved List</span>' : '');
+  const gcTag = c => (isGc(c) ? ' <span class="gc">Game Changer</span>' : '') + (PFM.has(c.nm) ? ' <span class="fm" title="Permanent fast mana (counts toward the Commander Brackets limits)">Fast mana</span>' : '') + (isRl(c) ? ' <span class="rl" title="On the Reserved List">Reserved List</span>' : '');
   function setGc(ids) { gcSet = new Set(ids || []); }
   function gcRefresh() {
     applyLegality();
