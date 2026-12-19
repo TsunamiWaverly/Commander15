@@ -103,6 +103,7 @@ main{padding-top:12px}
 .budrow input{width:7.5em;font:inherit;padding:4px 6px}
 .budrow .over{color:#b3261e;font-weight:700}.budrow .ok{color:var(--muted)}
 .bar-fill.over{background:#b3261e}
+.linkout{width:100%;font:inherit;font-size:.85rem;padding:6px;margin:6px 0}
 .px{margin-left:6px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .px.sel{color:var(--accent);font-weight:600}
 .fm{display:inline-block;color:#fff;background:#1f6f5c;border-radius:4px;padding:1px 6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:.64rem;white-space:nowrap}
@@ -757,7 +758,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v48'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v49'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -2062,13 +2063,14 @@ footer a{color:inherit}
     switchDeck(decks[Math.max(0, i - 1)].id);
   }
   function exportText() {
-    const d = active(), items = [];
-    for (const k in d.cards) { const c = idx.get(k); if (c) items.push([c.n, d.cards[k]]); }
+    // Each card keeps the printing picked for it, as "1 Sol Ring (LEA) 270" (+ " *F*" for foil); importing the text again ignores that part.
+    const d = active(), items = [], pr1 = c => { const p = (d.prints || {})[c.i]; return p && p.s && p.cn ? ' (' + p.s.toUpperCase() + ') ' + p.cn + (p.foil ? ' *F*' : '') : ''; };
+    for (const k in d.cards) { const c = idx.get(k); if (c) items.push([c.n + pr1(c), d.cards[k]]); }
     items.sort((a, b) => (a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1));
-    const lines = cmdrCard ? ['1 ' + cmdrCard.n] : [];
+    const lines = cmdrCard ? ['1 ' + cmdrCard.n + pr1(cmdrCard)] : [];
     for (const [n, q] of items) lines.push(q + ' ' + n);
-    const mb = []; for (const k in (d.maybe || {})) { const c = idx.get(k); if (c) mb.push(c.n); }
-    const cs = conspCard(); if (cs) lines.push('', 'Conspiracy', '1 ' + cs.n);
+    const mb = []; for (const k in (d.maybe || {})) { const c = idx.get(k); if (c) mb.push(c.n + pr1(c)); }
+    const cs = conspCard(); if (cs) lines.push('', 'Conspiracy', '1 ' + cs.n + pr1(cs));
     if (mb.length) { lines.push('', 'Maybeboard'); mb.sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).forEach(n => lines.push('1 ' + n)); }
     return lines.join('\n');
   }
@@ -2123,11 +2125,35 @@ footer a{color:inherit}
     } catch (e) { return null; }
   }
   const shareUrl = async () => location.origin + location.pathname + '#deck=' + await encodeShare(deckToShare());
+  // A short link through is.gd (then TinyURL). The shortener sees the whole link, including the deck in it; if both fail the long link is used.
+  async function shortenUrl(url) {
+    const tries = [
+      async sig => { const j = await (await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(url), { signal: sig })).json(); if (j && /^https:\/\/is\.gd\//.test(j.shorturl || '')) return j.shorturl; throw new Error('no short link'); },
+      async sig => { const t = (await (await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url), { signal: sig })).text()).trim(); if (/^https:\/\/tinyurl\.com\/\w+$/.test(t)) return t; throw new Error('no short link'); }
+    ];
+    for (const f of tries) {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 7000);
+      try { return await f(ac.signal); } catch (e) { /* try the next service */ } finally { clearTimeout(to); }
+    }
+    return null;
+  }
   async function shareLink() {
     if (!deckTotal() && !conspCard()) { el.moxMsg.textContent = 'Add some cards first.'; return; }
-    const url = await shareUrl();
-    if (navigator.share) { try { await navigator.share({ title: active().name, url }); el.moxMsg.textContent = 'Link shared.'; return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    el.moxMsg.textContent = (await copyText(url)) ? 'Link copied (' + url.length + ' characters). Anyone who opens it can add this deck, printings included.' : 'Could not copy; long-press this link instead: ' + url;
+    const long = await shareUrl();
+    el.moxMsg.textContent = 'Making a short link…';
+    const short = await shortenUrl(long), url = short || long;
+    // Waiting for the shortener uses up the tap that browsers require for copy/share, so offer fresh buttons instead of acting on their own.
+    const m = el.moxMsg; m.textContent = '';
+    const note = document.createElement('div');
+    note.textContent = (short ? 'Short link ready' : 'Could not shorten it just now, so this is the long link') + ' (' + url.length + ' characters). Anyone who opens it can add this deck, printings included.' + (short ? ' It was made with ' + new URL(short).hostname + ', which sees the link.' : '');
+    const box = document.createElement('input'); box.type = 'text'; box.readOnly = true; box.value = url; box.className = 'linkout'; box.setAttribute('aria-label', 'Share link');
+    box.addEventListener('focus', () => box.select());
+    const row = document.createElement('div'); row.className = 'ownbtns';
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn alt'; cp.textContent = 'Copy link';
+    cp.addEventListener('click', async () => { cp.textContent = (await copyText(url)) ? 'Copied' : 'Select the link and copy it'; if (cp.textContent !== 'Copied') box.select(); });
+    row.appendChild(cp);
+    if (navigator.share) { const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'btn alt'; sh.textContent = 'Share…'; sh.addEventListener('click', () => { navigator.share({ title: active().name, url }).catch(() => {}); }); row.appendChild(sh); }
+    m.append(note, box, row);
   }
   let pendingShare = null;
   async function readShareHash() {

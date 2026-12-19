@@ -182,3 +182,7 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v48
 - Cards on the Commander Brackets permanent fast mana list (Moxen like Mox Opal, Mana Vault, Gaea's Cradle, Ancient Tomb and so on) get a green "Fast mana" label next to the Game Changer label.
+
+## v49
+- **Copy / Share in the deck sheet** now keeps each card's picked printing (`1 Sol Ring (LEA) 270`, `*F*` for foil), like the Moxfield and mtg.wtf exports already did. Importing such text still works; the printing part is ignored on import.
+- **Share deck link** now makes a short link through is.gd (TinyURL as a backup). The shortener sees the whole link, which contains the deck, and the message says which service was used. If neither answers within a few seconds the long link is offered instead. Copy and Share buttons appear under the link, because the wait uses up the tap that browsers need for copying.
