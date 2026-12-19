@@ -758,7 +758,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v49'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v50'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1538,7 +1538,7 @@ footer a{color:inherit}
   function setCmdr(id) {
     st.cmdr = id; findCmdr();
     const d = active(); d.cmdr = st.cmdr;
-    if (cmdrCard) delete d.cards[cmdrCard.i];
+    if (cmdrCard) { delete d.cards[cmdrCard.i]; defaultPrint(cmdrCard); }
     renderCmdr(); afterDeckChange(); applyFilters();
   }
 
@@ -1578,7 +1578,7 @@ footer a{color:inherit}
   function setConsp(oid) {
     const d = active();
     if (!oid) delete d.consp;
-    else { d.consp = oid; delete d.cards[oid]; if (d.maybe) delete d.maybe[oid]; }
+    else { d.consp = oid; delete d.cards[oid]; if (d.maybe) delete d.maybe[oid]; const c = idx.get(oid); if (c) defaultPrint(c); }
     afterDeckChange();
   }
   const zoneTools = c => { const hv = Math.min(1, (active().own || {})[c.i] || 0); return printBtn(c.i) + ownBtn(c.i, hv, 1); };
@@ -1597,13 +1597,13 @@ footer a{color:inherit}
   // Maybe board: d.maybe = {oracleId: true}. Never counted in the deck total, issues, owned or buy lists.
   const isMaybe = oid => !!(active().maybe && active().maybe[oid]);
   const maybeCount = () => { const m = active().maybe || {}; let n = 0; for (const k in m) if (!idx.size || idx.has(k)) n++; return n; };
-  function toggleMaybe(c) {
+  function toggleMaybe(c, shown) {
     const d = active(); d.maybe = d.maybe || {};
     if (d.maybe[c.i]) { delete d.maybe[c.i]; afterDeckChange(); return toast('Removed ' + c.n + ' from maybe board'); }
     if (cmdrCard && c === cmdrCard) return toast('That is your commander');
     if (c.i === d.consp) return toast('That is in your conspiracy slot');
     if (d.cards[c.i]) return toast(c.n + ' is already in your deck');
-    d.maybe[c.i] = true; afterDeckChange(); toast('Maybe board: ' + c.n + ' (' + maybeCount() + ')');
+    d.maybe[c.i] = true; defaultPrint(c, shown); afterDeckChange(); toast('Maybe board: ' + c.n + ' (' + maybeCount() + ')');
   }
   function moveToDeck(oid) {
     const d = active(), c = idx.get(oid); if (!c || !d.maybe || !d.maybe[oid]) return;
@@ -1868,7 +1868,17 @@ footer a{color:inherit}
     }
   }
   function afterDeckChange() { renderConsp(); renderBadge(); refreshAdds(); refreshSuggAdds(); refreshMaybe(el.results, 'mb'); refreshMaybe(el.sgList, 'sg-mb'); if (!el.deckSheet.hidden) renderDeck(); saveDecks(); }
-  function toggleCard(c) {
+  // New cards keep the printing that was on screen when they were added (the card's own printing, the Cassie or retro-frame one, or the foil shown),
+  // so exports and "Buy the rest" use it. A printing picked later replaces it. `shown` is the printing object displayed, if it is not the default one.
+  function defaultPrint(c, shown) {
+    const d = active(); if (d.prints && d.prints[c.i]) return;
+    const p = shown || pr(c), m = /\/card\/([^/]+)\/([^/?#]+)/.exec(p && p.u || ''); if (!m) return;
+    const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.\w+/.exec(p.im || '');
+    let set, cn; try { set = decodeURIComponent(m[1]); cn = decodeURIComponent(m[2]); } catch (e) { return; }
+    d.prints = d.prints || {};
+    d.prints[c.i] = { id: id ? id[1] : '', s: set, cn, sn: p.sn || '', y: p.y || '', im: p.im || '', foil: !!p.f };
+  }
+  function toggleCard(c, shown) {
     const d = active(), q = d.cards[c.i] || 0;
     if (cmdrCard && c === cmdrCard) return toast('That is your commander');
     if (c.i === d.consp) return toast('That is in your conspiracy slot');
@@ -1878,6 +1888,7 @@ footer a{color:inherit}
     if (c.un) { d.cards[c.i] = q + 1; msg = 'Added ' + c.n + ' (' + (q + 1) + ')'; }
     else if (q) { delete d.cards[c.i]; msg = 'Removed ' + c.n; }
     else { d.cards[c.i] = 1; msg = 'Added ' + c.n; }
+    if (d.cards[c.i]) defaultPrint(c, shown);
     afterDeckChange(); toast(msg + ' · ' + deckTotal() + '/100');
   }
   function setQty(oid, q) {
@@ -2290,9 +2301,10 @@ footer a{color:inherit}
     });
     el.catChips.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; st.cats.has(k) ? st.cats.delete(k) : st.cats.add(k); syncControls(); applyFilters(); });
     el.results.addEventListener('click', e => {
-      const mb = e.target.closest('.mb'); if (mb) { toggleMaybe(cards[+mb.dataset.mb]); return; }
+      const shownOf = li => { const vi = li && li.dataset.vi, o = vi !== '' && vi != null ? view[+vi] : null; return o && o._p; };
+      const mb = e.target.closest('.mb'); if (mb) { toggleMaybe(cards[+mb.dataset.mb], shownOf(mb.closest('.card'))); return; }
       const ab = e.target.closest('.add');
-      if (ab) { toggleCard(cards[+ab.closest('.card').dataset.x]); return; }
+      if (ab) { const li = ab.closest('.card'); toggleCard(cards[+li.dataset.x], shownOf(li)); return; }
       const vb = e.target.closest('[data-vp]');
       if (vb) { // a nested printing: open that one full size
         const li = vb.closest('.card'), base = rowCard(li), o = Object.create(cards[+li.dataset.x]);

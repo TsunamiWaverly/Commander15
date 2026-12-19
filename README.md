@@ -186,3 +186,6 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 ## v49
 - **Copy / Share in the deck sheet** now keeps each card's picked printing (`1 Sol Ring (LEA) 270`, `*F*` for foil), like the Moxfield and mtg.wtf exports already did. Importing such text still works; the printing part is ignored on import.
 - **Share deck link** now makes a short link through is.gd (TinyURL as a backup). The shortener sees the whole link, which contains the deck, and the message says which service was used. If neither answers within a few seconds the long link is offered instead. Copy and Share buttons appear under the link, because the wait uses up the tap that browsers need for copying.
+
+## v50
+- A card added to a deck, the maybe board, or set as commander or conspiracy keeps the printing that was on screen at that moment (default earliest printing, the Cassie-mode or retro-frame printing, or the foil shown). It is used by every export and by "Buy the rest", and you can still change it with the printing picker or clear it with "Any printing". Cards already in a deck are not changed.
