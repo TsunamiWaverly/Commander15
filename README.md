@@ -189,3 +189,10 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v50
 - A card added to a deck, the maybe board, or set as commander or conspiracy keeps the printing that was on screen at that moment (default earliest printing, the Cassie-mode or retro-frame printing, or the foil shown). It is used by every export and by "Buy the rest", and you can still change it with the printing picker or clear it with "Any printing". Cards already in a deck are not changed.
+
+## v51: shared links and the Home Screen app
+- iPhones always open links in Safari, never in a Home Screen web app, and Safari has its own separate storage (that is why it asked for the card list). There is no setting or code that changes this on iOS.
+- Workaround: a shared link opened in Safari now shows **Copy link**. In the Home Screen app, paste the link into the deck sheet's Import box and tap **Import into deck**; it opens as its own deck, printings included, with no card download in Safari.
+
+## v52
+- Yawgmoth's Bargain added to your overrides: always legal here and labelled Game Changer.
