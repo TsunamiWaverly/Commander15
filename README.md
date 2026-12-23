@@ -196,3 +196,19 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v52
 - Yawgmoth's Bargain added to your overrides: always legal here and labelled Game Changer.
+
+## v53: why a card is banned
+- Open any card's large view: if it is banned in Commander, a box explains why, whether it is legal in this format and why (your overrides, the Game Changer rule, or the no-new-bans rule), and links to the mtgcommander.net Banned List and, where there is one, Wizards' announcement.
+- The summaries are written in the app's own words from the Banned List page and the September 2024, February 2026 and December 2026 announcements, so they can go stale. Banned cards with no stored summary say so; ante and conspiracy cards get the category rule.
+
+## v54
+- Cards this format allows despite a Commander ban (your overrides) get a collapsible "Why this format allows it" section in the Why it is banned box: points for that card, the general case, and the strongest objection. The text is in `LEGAL_WHY` and `LEGAL_SHARED` in index.html if you want to edit it. Sundering Titan, Primeval Titan and Yawgmoth's Bargain only show the general case so far.
+
+## v55
+- The Dec 14 2026 explanations for Griselbrand, Sylvan Primordial, Iona and Sundering Titan now follow Wizards' own article instead of secondhand recaps.
+
+## v56
+- Trimmed the Griselbrand and Sylvan Primordial explanations to the points that two separate readings of Wizards' Dec 14 article agree on.
+
+## v57
+- Primeval Titan, Sundering Titan and Yawgmoth's Bargain now have their own "Why this format allows it" points (official reasons they could be unbanned plus your reasoning), and the general list gained two lines: accessibility alone is not a reason to ban, and a short ban list lets rarely played cards be played.

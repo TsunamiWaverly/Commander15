@@ -152,6 +152,8 @@ footer a{color:inherit}
 .viewer-scroll{overflow:auto;flex:1;display:grid;gap:12px;justify-items:center;align-content:start;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
 .vw-img{width:min(100%,520px);height:auto;aspect-ratio:488/680;border-radius:4.5%;background:var(--surface-2)}
 .vw-text{width:min(100%,520px);white-space:pre-line;font-size:1rem}
+.vw-why{width:min(100%,520px);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem;line-height:1.4}.vw-why details{margin-top:6px}.vw-why summary{cursor:pointer;font-weight:600}.vw-why p{margin:6px 0 2px;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.vw-why ul{margin:0;padding-left:1.1em}
+.vw-why b{display:block;margin-bottom:2px}.vw-why a{color:inherit}.vw-why .src{color:var(--muted);font-size:.78rem;margin-top:4px}
 .vw-facts{width:min(100%,520px);color:var(--muted);font-size:.85rem}
 .viewer a{color:var(--accent);font-weight:600}
 .cmdr-txt b{display:block;font:700 .95rem/1.2 var(--serif);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -548,6 +550,7 @@ footer a{color:inherit}
     <img id="vwImg" class="vw-img" alt="">
     <div id="vwText" class="vw-text"></div>
     <div id="vwFacts" class="vw-facts"></div>
+    <div id="vwWhy" class="vw-why" hidden></div>
     <a id="vwLink" href="https://scryfall.com" target="_blank" rel="noopener">View on Scryfall</a>
   </div>
 </div>
@@ -603,7 +606,7 @@ footer a{color:inherit}
     picker:$('picker'), pickQ:$('pickQ'), pickClose:$('pickClose'), pickHint:$('pickHint'), pickList:$('pickList'),
     refineBtn:$('refineBtn'), refine:$('refine'), pickCI:$('pickCI'), pickMode:$('pickMode'), pickThemes:$('pickThemes'), pickMv:$('pickMv'), pickSort:$('pickSort'), pickReset:$('pickReset'),
     cmdrIdeas:$('cmdrIdeas'), deckIdeas:$('deckIdeas'), sugg:$('sugg'), sgTitle:$('sgTitle'), sgClose:$('sgClose'), sgCI:$('sgCI'), sgUse:$('sgUse'), sgLink:$('sgLink'),
-    vwName:$('vwName'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
+    vwName:$('vwName'), vwWhy:$('vwWhy'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
     deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateCopy:$('updateCopy'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), bracketBox:$('bracketBox'), bracketSum:$('bracketSum'), bracketBody:$('bracketBody'), banNote:$('banNote'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
@@ -759,7 +762,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v52'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v57'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1222,6 +1225,95 @@ footer a{color:inherit}
   }
   /* ---------- card viewer ---------- */
   let viewing = null;
+  /* ---------- why a card is banned ----------
+     Plain-language summaries, written for this app from the Commander Rules Committee's Banned List page (mtgcommander.net, whose own
+     explanations are "not exhaustive") and Wizards' announcements. They are summaries, not quotes; follow the links for the full text. */
+  const BAN_NET = 'https://mtgcommander.net/index.php/banned-list/';
+  const BAN_2024 = 'https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-announcement-september-23-2024';
+  const BAN_DEC26 = 'https://magic.wizards.com/en/news/announcements/commander-banned-and-restricted-december-14-2026';
+  const OPT = 'Kept off the table so Commander does not look like a format that demands the most expensive cards ever printed.';
+  const PHYS = 'Needs awkward physical handling of the cards, which does not work well in a multiplayer game.';
+  const BAN_WHY = {
+    'ancestral recall': [OPT], 'black lotus': [OPT], 'time walk': [OPT],
+    'mox emerald': [OPT], 'mox jet': [OPT], 'mox pearl': [OPT], 'mox ruby': [OPT], 'mox sapphire': [OPT],
+    'balance': ['Leads to slow games with few meaningful decisions.'],
+    'channel': ['Produces a huge amount of mana in the early turns for almost no cost (banned June 2010).'],
+    'fastbond': ['Like Channel, it gives big mana and ramp for very little cost (banned June 2009).'],
+    'chaos orb': [PHYS], 'falling star': [PHYS],
+    'dockside extortionist': ['Can be mana-positive on turn 2 and then makes large numbers of Treasures, speeding the game up. Part of the September 2024 bans of explosive early mana.', BAN_2024],
+    'jeweled lotus': ['Another way to reach five mana on turn 2, and it works without needing a good hand. Banned September 2024.', BAN_2024],
+    'mana crypt': ['Costs no mana, so a turn-1 Crypt plus a Signet or Talisman can mean five mana on turn 2. Banned September 2024 to keep the early game slower.', BAN_2024],
+    'nadu, winged wisdom': ['A cheap commander that quickly snowballs into overwhelming resources, with long, drawn-out turns of random triggers. Banned September 2024.', BAN_2024],
+    'emrakul, the aeons torn': ['Banned in December 2010 after community outcry over a quick, uninteresting way to win.'],
+    'erayo, soratami ascendant': ['When it comes down early it makes games one-sided (banned September 2014).'],
+    'flash': ['Cheats creatures into play, and gets stronger as more creatures do (banned April 2020).'],
+    'golos, tireless pilgrim': ['So dominant as a commander that it crowded out other commanders (banned September 2021).'],
+    'griselbrand': ['Banned June 2012: cheated into play early, it draws a huge number of cards at once. On December 14, 2026 Wizards unbanned it and made it a Game Changer, as a deliberate, riskier bet: the panel expects it mostly as a reanimation target in the 99, with Game Changer status (and Entomb now being one) limiting it in brackets.', BAN_DEC26],
+    'sylvan primordial': ['Banned February 2014: it ramps Forests and repeats its effect, opening a mana gap others cannot close. On December 14, 2026 Wizards unbanned it and made it a Game Changer: it is no longer as dominant as in 2014, fair casts are a net positive, and the format needs more ways to handle noncreature permanents.', BAN_DEC26],
+    'hullbreacher': ['Strips opponents of their draws early and removes their agency (banned July 2021).'],
+    'iona, shield of emeria': ['Naming a color can shut a player out of the game (banned July 2019). On December 14, 2026 the panel said it was close to unbanning it but, after a survey where about 60% opposed, kept it banned and said it would rarely be fun to play.', BAN_DEC26],
+    'karakas': ['Cheaply bounces legendary creatures, including a commander, so it can block commanders or protect one from removal (banned September 2008).'],
+    'leovold, emissary of trest': ['As a commander it creates early hand-stripping locks (banned April 2017).'],
+    'library of alexandria': ['Strong card draw that costs no colored mana, and newcomers struggle to see it is why they lost.'],
+    'limited resources': ['Stops everyone playing lands, starting as early as turn two (banned June 2008).'],
+    'lutri, the spellchaser': ['Banned only as a companion: its condition is met by nearly every Commander deck, so it is a free extra card. Legal in the deck itself.'],
+    'paradox engine': ['Produces huge amounts of mana for little deckbuilding cost and makes turns very long (banned July 2019).'],
+    'primeval titan': ['Fetches lands and accelerates the game toward big, decisive spells (banned September 2012).'],
+    'prophet of kruphix': ['Lets one player act on everyone else’s turns, monopolizing play time (banned January 2016).'],
+    'recurring nightmare': ['Hard to stop once it is going, and it dominates the rest of the game (banned February 2008).'],
+    'rofellos, llanowar emissary': ['As a commander it makes six mana on turn 3 (banned September 2014).'],
+    'shahrazad': ['Logistically messy to resolve, and players tend to recur it, which slows the game down (banned September 2011).'],
+    'sundering titan': ['Repeated land destruction when blinked or bounced (banned June 2012). On December 14, 2026 the panel kept it banned but called it more reasonable than Iona, since brackets now help curb land destruction, and said it may revisit it.', BAN_DEC26],
+    'time vault': ['Enables easy infinite turns with untap effects (banned December 2008).'],
+    'tinker': ['Cheats very expensive artifacts into play on the first turns (banned March 2009).'],
+    'tolarian academy': ['Makes colored mana early, scaling with cheap artifacts (banned June 2010).'],
+    'trade secrets': ['Lets two players draw many cards together and shut the others out (banned April 2013).'],
+    'upheaval': ['Resets the board while the caster floats mana, leaving everyone else with nothing.'],
+    "yawgmoth's bargain": ['Pays life to draw a large part of the deck, which a 40-life format makes easy (banned May 2006).']
+  };
+  const BAN_CATEGORY = {
+    ante: 'The Banned List excludes every card that refers to the ante mechanic.',
+    conspiracy: 'The Banned List excludes every card with the Conspiracy card type. (Commander does let you use a conspiracy in this app’s own conspiracy slot.)'
+  };
+  // The longer case for each card this format allows despite a Commander ban (the format owner's reasoning; edit freely).
+  const LEGAL_SHARED = [
+    'This format is the game as it stood before M15. It does not take on later changes (faster commanders, newer fast mana, Companion-era decks), so “the format changed around the card” does not apply to it.',
+    'A long record of legal play is evidence about how often a card causes real trouble. Pods that disliked it used house rules.',
+    'Wizards already has a safety valve: Game Changers and brackets. It unbanned Griselbrand and Sylvan Primordial by making them Game Changers, and this format treats the cards it allows the same way: legal, labelled, and counted toward the bracket limits.',
+    'The Rules Committee’s own philosophy prefers to be conservative with what goes on or comes off the list, so a format with a fixed date that leaves cards alone is in keeping with that.',
+    'A card should not stay banned only because it is expensive or hard to get (Reserved List cards, for example). Accessibility is not a power-level reason.',
+    'A short ban list lets cards that get little play elsewhere be played here.'
+  ];
+  const LEGAL_WHY = {
+    'rofellos, llanowar emissary': { pts: ['It was only banned as a commander at first and was legal in the 99; the full ban came in Sept 2014 when that category was folded into the main list.', 'Gaea’s Cradle, which does a similar job, is legal.', 'The full ban came only two months after M15.'], weak: 'The stated worry (six mana on turn 3 as a commander) is still true here. This is the weakest case on the cutoff.' },
+    'prophet of kruphix': { pts: ['It was legal for over two years (Sept 2013 to Jan 2016), and nothing about the format changed in that time except the ban.'], weak: 'The ban was about the time it takes on other players’ turns, which does not depend on the era. The answer is that pods can agree on it, and it is labelled a Game Changer.' },
+    'iona, shield of emeria': { pts: ['It was legal for almost ten years before its ban in July 2019.', 'It costs seven mana and can be answered.', 'On December 14, 2026 Wizards kept it banned after a survey where about 60% opposed an unban, so allowing it here is a deliberate choice.'], weak: 'Naming a color can still take a player out of a game.' },
+    'primeval titan': { pts: ['Wizards’ April 2025 panel grouped it with Sylvan Primordial, Sundering Titan, Prophet and Rofellos as overpowered acceleration or board-dominating, and named it as a possible future Game Changer.', 'Sylvan Primordial, banned for the same family of reasons, was unbanned in December 2026 because it is no longer as dominant as it was; Primeval Titan has the same 2012 to 2014 vintage of ban.', 'Making it a Game Changer here uses Wizards’ own tool for it, and a shorter ban list lets it be played.'], weak: 'It was banned for pushing games toward big, decisive spells, and Wizards has not unbanned it, so the pacing worry is still live.' },
+    'sundering titan': { pts: ['Wizards’ December 2026 article called it more reasonable than before, in a world of greedy mana bases where brackets now monitor land denial, and said it may revisit it as brackets mature.', 'In April 2025 the panel named it as a possible future Game Changer.', 'A short ban list lets a card with a narrow, situational effect be played here.'], weak: 'Repeated land destruction can be very unfun, a point the February 2026 article made for tables that do not use brackets, and about 45% of surveyed players wanted it to stay banned.' },
+    "yawgmoth's bargain": { pts: ['Wizards’ April 2025 article compared it to Necropotence, which is now a Game Changer, and named it as a possible future Game Changer.', 'Necropotence and Ad Nauseum are legal, and Wizards unbanned Griselbrand in December 2026. A six-mana enchantment that trades life for cards should not be banned when cheaper cards that do the same are not.', 'A short ban list lets a card that sees little play elsewhere be played here.'], weak: 'The same April 2025 article said it was not expected to return, and a 40-life format makes its life payment cheap.' },
+    'mana crypt': { pts: ['It was legal in Commander for well over a decade before its Sept 2024 ban, and its power was always known.', 'It is labelled a Game Changer so it counts toward the bracket limits.', 'The pool still has other fast mana (Mox Diamond, Chrome Mox, Grim Monolith, Mana Vault), so fast starts are a normal part of it.'], weak: 'The ban was about explosive turn-1 and turn-2 plays, and that is no less true in this pool.' }
+  };
+  function legalWhyHtml(c) {
+    if (!UNBANNED.has(c.nm)) return '';
+    const e = LEGAL_WHY[c.nm], li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
+    return '<details class="legalwhy"><summary>Why this format allows it</summary>' +
+      (e ? '<p>About this card</p><ul>' + li(e.pts) + '</ul>' : '') +
+      '<p>In general</p><ul>' + li(LEGAL_SHARED) + '</ul>' +
+      (e ? '<p>The strongest objection</p><ul>' + li([e.weak]) + '</ul>' : '') + '</details>';
+  }
+  function banWhyHtml(c) {
+    if (c.l0 !== 'banned') return '';
+    let status;
+    if (UNBANNED.has(c.nm)) status = 'Banned in Commander, but allowed here because you unbanned it in this format.';
+    else if (c.ex) status = 'Banned in Commander, but allowed here: this format unbans a banned card once Wizards makes it a Game Changer.';
+    else if (c.l === 'legal') status = 'Banned in Commander after this format was set up, so it stays legal here (this format never adds bans).';
+    else status = 'Banned in Commander, and banned in this format.';
+    const e = BAN_WHY[c.nm];
+    const reason = e ? e[0] : BAN_CATEGORY[c.cat] || 'Banned by the Commander Rules Committee. No summary of its reason is stored in this app.';
+    const urls = [e && e[1], BAN_NET].filter(Boolean);
+    const links = urls.map(u => '<a href="' + u + '" target="_blank" rel="noopener">' + (u === BAN_NET ? 'mtgcommander.net Banned List' : 'Wizards announcement') + '</a>').join(' · ');
+    return '<b>Why it is banned</b>' + esc(status) + '<br>' + esc(reason) + '<div class="src">Summarized by this app; the full explanations are not exhaustive. ' + links + '</div>' + legalWhyHtml(c);
+  }
   function openViewer(c) {
     if (!c) return;
     viewing = c;
@@ -1238,6 +1330,7 @@ footer a{color:inherit}
     el.vwText.innerHTML = '<b>' + esc(c.n) + '</b> ' + syms(c.mc || '') + '\n' + esc(c.t) + (c.pt ? '  ' + esc(c.pt) : '') + '\n\n' + syms(c.o || 'No rules text.');
     el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), isGc(c) ? 'Game Changer' : ''].filter(Boolean).join(' · ');
     el.vwLink.hidden = !p.u; if (p.u) el.vwLink.href = p.u;
+    const why = banWhyHtml(c); el.vwWhy.hidden = !why; el.vwWhy.innerHTML = why;
     el.viewer.hidden = false; document.body.style.overflow = 'hidden';
   }
   function closeViewer() {
