@@ -212,3 +212,9 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v57
 - Primeval Titan, Sundering Titan and Yawgmoth's Bargain now have their own "Why this format allows it" points (official reasons they could be unbanned plus your reasoning), and the general list gained two lines: accessibility alone is not a reason to ban, and a short ban list lets rarely played cards be played.
+
+## v58
+- Yawgmoth's Bargain's "why this format allows it" now notes that it is on the Reserved List.
+
+## v59
+- Each allowed card's "Why this format allows it" now lists only the points that apply to that card. The shared general list is gone. Rofellos is recorded as being on the Reserved List.

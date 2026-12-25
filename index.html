@@ -762,7 +762,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v57'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v59'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1275,31 +1275,57 @@ footer a{color:inherit}
     ante: 'The Banned List excludes every card that refers to the ante mechanic.',
     conspiracy: 'The Banned List excludes every card with the Conspiracy card type. (Commander does let you use a conspiracy in this app’s own conspiracy slot.)'
   };
-  // The longer case for each card this format allows despite a Commander ban (the format owner's reasoning; edit freely).
-  const LEGAL_SHARED = [
-    'This format is the game as it stood before M15. It does not take on later changes (faster commanders, newer fast mana, Companion-era decks), so “the format changed around the card” does not apply to it.',
-    'A long record of legal play is evidence about how often a card causes real trouble. Pods that disliked it used house rules.',
-    'Wizards already has a safety valve: Game Changers and brackets. It unbanned Griselbrand and Sylvan Primordial by making them Game Changers, and this format treats the cards it allows the same way: legal, labelled, and counted toward the bracket limits.',
-    'The Rules Committee’s own philosophy prefers to be conservative with what goes on or comes off the list, so a format with a fixed date that leaves cards alone is in keeping with that.',
-    'A card should not stay banned only because it is expensive or hard to get (Reserved List cards, for example). Accessibility is not a power-level reason.',
-    'A short ban list lets cards that get little play elsewhere be played here.'
-  ];
+  // The case for each card this format allows despite a Commander ban. Each card lists only the points that apply to it (the format owner's reasoning; edit freely).
+  const AFTER_CUTOFF = 'The ban came after M15, so it is not part of the era this format is built on.';
+  const GC_LABEL = 'It is labelled a Game Changer here, so it counts toward the bracket limits.';
   const LEGAL_WHY = {
-    'rofellos, llanowar emissary': { pts: ['It was only banned as a commander at first and was legal in the 99; the full ban came in Sept 2014 when that category was folded into the main list.', 'Gaea’s Cradle, which does a similar job, is legal.', 'The full ban came only two months after M15.'], weak: 'The stated worry (six mana on turn 3 as a commander) is still true here. This is the weakest case on the cutoff.' },
-    'prophet of kruphix': { pts: ['It was legal for over two years (Sept 2013 to Jan 2016), and nothing about the format changed in that time except the ban.'], weak: 'The ban was about the time it takes on other players’ turns, which does not depend on the era. The answer is that pods can agree on it, and it is labelled a Game Changer.' },
-    'iona, shield of emeria': { pts: ['It was legal for almost ten years before its ban in July 2019.', 'It costs seven mana and can be answered.', 'On December 14, 2026 Wizards kept it banned after a survey where about 60% opposed an unban, so allowing it here is a deliberate choice.'], weak: 'Naming a color can still take a player out of a game.' },
-    'primeval titan': { pts: ['Wizards’ April 2025 panel grouped it with Sylvan Primordial, Sundering Titan, Prophet and Rofellos as overpowered acceleration or board-dominating, and named it as a possible future Game Changer.', 'Sylvan Primordial, banned for the same family of reasons, was unbanned in December 2026 because it is no longer as dominant as it was; Primeval Titan has the same 2012 to 2014 vintage of ban.', 'Making it a Game Changer here uses Wizards’ own tool for it, and a shorter ban list lets it be played.'], weak: 'It was banned for pushing games toward big, decisive spells, and Wizards has not unbanned it, so the pacing worry is still live.' },
-    'sundering titan': { pts: ['Wizards’ December 2026 article called it more reasonable than before, in a world of greedy mana bases where brackets now monitor land denial, and said it may revisit it as brackets mature.', 'In April 2025 the panel named it as a possible future Game Changer.', 'A short ban list lets a card with a narrow, situational effect be played here.'], weak: 'Repeated land destruction can be very unfun, a point the February 2026 article made for tables that do not use brackets, and about 45% of surveyed players wanted it to stay banned.' },
-    "yawgmoth's bargain": { pts: ['Wizards’ April 2025 article compared it to Necropotence, which is now a Game Changer, and named it as a possible future Game Changer.', 'Necropotence and Ad Nauseum are legal, and Wizards unbanned Griselbrand in December 2026. A six-mana enchantment that trades life for cards should not be banned when cheaper cards that do the same are not.', 'A short ban list lets a card that sees little play elsewhere be played here.'], weak: 'The same April 2025 article said it was not expected to return, and a 40-life format makes its life payment cheap.' },
-    'mana crypt': { pts: ['It was legal in Commander for well over a decade before its Sept 2024 ban, and its power was always known.', 'It is labelled a Game Changer so it counts toward the bracket limits.', 'The pool still has other fast mana (Mox Diamond, Chrome Mox, Grim Monolith, Mana Vault), so fast starts are a normal part of it.'], weak: 'The ban was about explosive turn-1 and turn-2 plays, and that is no less true in this pool.' }
+    'rofellos, llanowar emissary': { pts: [
+      'It was only banned as a commander at first and was legal in the 99; the full ban came in Sept 2014, when that category was folded into the main list.',
+      AFTER_CUTOFF + ' It came only two months after M15.',
+      'Gaea’s Cradle, which does a similar job, is legal.',
+      'It is on the Reserved List, so it can never be reprinted. This format does not keep a card banned just because it is expensive or hard to get.',
+      'Wizards’ April 2025 article grouped it with cards it called overpowered acceleration or board-dominating, with some possibly future Game Changers. ' + GC_LABEL
+    ], weak: 'The stated worry (six mana on turn 3 as a commander) is still true here. This is the weakest case on the cutoff.' },
+    'prophet of kruphix': { pts: [
+      'It was legal for over two years (Sept 2013 to Jan 2016), and nothing about the format changed in that time except the ban.',
+      AFTER_CUTOFF,
+      'Wizards’ April 2025 article grouped it with cards it called overpowered acceleration or board-dominating, with some possibly future Game Changers. ' + GC_LABEL
+    ], weak: 'The ban was about the time it takes on other players’ turns, which does not depend on the era. The answer is that pods can agree on it, and it is labelled a Game Changer.' },
+    'iona, shield of emeria': { pts: [
+      'It was legal for almost ten years before its ban in July 2019.',
+      AFTER_CUTOFF,
+      'It costs seven mana and can be answered.',
+      'Wizards’ April 2025 article said Iona might return later, and in February 2026 the panel said it was close to unbanning it.',
+      'On December 14, 2026 Wizards kept it banned after a survey where about 60% opposed an unban, so allowing it here is a deliberate choice.'
+    ], weak: 'Naming a color can still take a player out of a game, and Wizards has just chosen to keep it banned.' },
+    'mana crypt': { pts: [
+      'It was legal in Commander for well over a decade before its Sept 2024 ban, and its power was always known.',
+      AFTER_CUTOFF,
+      GC_LABEL,
+      'The pool still has other fast mana (Mox Diamond, Chrome Mox, Grim Monolith, Mana Vault), so fast starts are a normal part of it.',
+      'In April 2025 the panel declined to unban it but was split, and most members wanted to wait and see how brackets develop.'
+    ], weak: 'The ban was about explosive turn-1 and turn-2 plays, and that is no less true in this pool.' },
+    'primeval titan': { pts: [
+      'Wizards’ April 2025 panel grouped it with Sylvan Primordial, Sundering Titan, Prophet and Rofellos as overpowered acceleration or board-dominating, and named it as a possible future Game Changer.',
+      'Sylvan Primordial, banned for the same family of reasons, was unbanned in December 2026 because it is no longer as dominant as it was.',
+      'A shorter ban list lets it be played, and ' + GC_LABEL.charAt(0).toLowerCase() + GC_LABEL.slice(1)
+    ], weak: 'It was banned for pushing games toward big, decisive spells, and Wizards has not unbanned it, so the pacing worry is still live.' },
+    'sundering titan': { pts: [
+      'Wizards’ December 2026 article called it more reasonable than before, in a world of greedy mana bases where brackets now monitor land denial, and said it may revisit it as brackets mature.',
+      'In April 2025 the panel named it as a possible future Game Changer.',
+      'A shorter ban list lets a card with a narrow, situational effect be played.'
+    ], weak: 'Repeated land destruction can be very unfun, a point the February 2026 article made for tables that do not use brackets, and about 45% of surveyed players wanted it to stay banned.' },
+    "yawgmoth's bargain": { pts: [
+      'It is on the Reserved List, so it can never be reprinted. This format does not keep a card banned just because it is expensive or hard to get.',
+      'Wizards’ April 2025 article compared it to Necropotence, which is now a Game Changer, and named it as a possible future Game Changer.',
+      'Necropotence and Ad Nauseum are legal, and Wizards unbanned Griselbrand in December 2026. A six-mana enchantment that trades life for cards should not be banned when cheaper cards that do the same are not.',
+      'A shorter ban list lets a card that sees little play elsewhere be played.'
+    ], weak: 'The same April 2025 article said it was not expected to return, and a 40-life format makes its life payment cheap.' }
   };
   function legalWhyHtml(c) {
-    if (!UNBANNED.has(c.nm)) return '';
-    const e = LEGAL_WHY[c.nm], li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
-    return '<details class="legalwhy"><summary>Why this format allows it</summary>' +
-      (e ? '<p>About this card</p><ul>' + li(e.pts) + '</ul>' : '') +
-      '<p>In general</p><ul>' + li(LEGAL_SHARED) + '</ul>' +
-      (e ? '<p>The strongest objection</p><ul>' + li([e.weak]) + '</ul>' : '') + '</details>';
+    const e = UNBANNED.has(c.nm) && LEGAL_WHY[c.nm]; if (!e) return '';
+    const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
+    return '<details class="legalwhy"><summary>Why this format allows it</summary><ul>' + li(e.pts) + '</ul><p>The strongest objection</p><ul>' + li([e.weak]) + '</ul></details>';
   }
   function banWhyHtml(c) {
     if (c.l0 !== 'banned') return '';
