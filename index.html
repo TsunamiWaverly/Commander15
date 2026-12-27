@@ -152,7 +152,7 @@ footer a{color:inherit}
 .viewer-scroll{overflow:auto;flex:1;display:grid;gap:12px;justify-items:center;align-content:start;padding-bottom:max(28px,env(safe-area-inset-bottom,0px))}
 .vw-img{width:min(100%,520px);height:auto;aspect-ratio:488/680;border-radius:4.5%;background:var(--surface-2)}
 .vw-text{width:min(100%,520px);white-space:pre-line;font-size:1rem}
-.vw-why{width:min(100%,520px);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem;line-height:1.4}.vw-why details{margin-top:6px}.vw-why summary{cursor:pointer;font-weight:600}.vw-why p{margin:6px 0 2px;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.vw-why ul{margin:0;padding-left:1.1em}
+.vw-why{width:min(100%,520px);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.85rem;line-height:1.4}.vw-why hr{border:0;border-top:1px solid var(--line);margin:10px 0 8px}.vw-why p{margin:6px 0 2px;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}.vw-why ul{margin:0;padding-left:1.1em}
 .vw-why b{display:block;margin-bottom:2px}.vw-why a{color:inherit}.vw-why .src{color:var(--muted);font-size:.78rem;margin-top:4px}
 .vw-facts{width:min(100%,520px);color:var(--muted);font-size:.85rem}
 .viewer a{color:var(--accent);font-weight:600}
@@ -762,7 +762,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v59'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v60'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1322,15 +1322,11 @@ footer a{color:inherit}
       'A shorter ban list lets a card that sees little play elsewhere be played.'
     ], weak: 'The same April 2025 article said it was not expected to return, and a 40-life format makes its life payment cheap.' }
   };
-  function legalWhyHtml(c) {
-    const e = UNBANNED.has(c.nm) && LEGAL_WHY[c.nm]; if (!e) return '';
-    const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
-    return '<details class="legalwhy"><summary>Why this format allows it</summary><ul>' + li(e.pts) + '</ul><p>The strongest objection</p><ul>' + li([e.weak]) + '</ul></details>';
-  }
   function banWhyHtml(c) {
     if (c.l0 !== 'banned') return '';
+    const override = UNBANNED.has(c.nm);
     let status;
-    if (UNBANNED.has(c.nm)) status = 'Banned in Commander, but allowed here because you unbanned it in this format.';
+    if (override) status = 'Banned in Commander, but this format’s creator unbanned it here.';
     else if (c.ex) status = 'Banned in Commander, but allowed here: this format unbans a banned card once Wizards makes it a Game Changer.';
     else if (c.l === 'legal') status = 'Banned in Commander after this format was set up, so it stays legal here (this format never adds bans).';
     else status = 'Banned in Commander, and banned in this format.';
@@ -1338,7 +1334,13 @@ footer a{color:inherit}
     const reason = e ? e[0] : BAN_CATEGORY[c.cat] || 'Banned by the Commander Rules Committee. No summary of its reason is stored in this app.';
     const urls = [e && e[1], BAN_NET].filter(Boolean);
     const links = urls.map(u => '<a href="' + u + '" target="_blank" rel="noopener">' + (u === BAN_NET ? 'mtgcommander.net Banned List' : 'Wizards announcement') + '</a>').join(' · ');
-    return '<b>Why it is banned</b>' + esc(status) + '<br>' + esc(reason) + '<div class="src">Summarized by this app; the full explanations are not exhaustive. ' + links + '</div>' + legalWhyHtml(c);
+    const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
+    const why = override && LEGAL_WHY[c.nm];
+    const banned = '<b>' + (c.l === 'legal' ? 'Why Commander bans it' : 'Why it is banned') + '</b>' + (c.l === 'legal' ? '' : esc(status) + '<br>') + esc(reason) +
+      '<div class="src">Summarized by this app; the full explanations are not exhaustive. ' + links + '</div>';
+    if (c.l !== 'legal') return banned;
+    // Allowed here: lead with why this format allows it, then why Commander bans it.
+    return '<b>Why this format allows it</b>' + esc(status) + (why ? '<ul>' + li(why.pts) + '</ul><p>The strongest objection</p><ul>' + li([why.weak]) + '</ul>' : '') + '<hr>' + banned;
   }
   function openViewer(c) {
     if (!c) return;

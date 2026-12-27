@@ -218,3 +218,6 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v59
 - Each allowed card's "Why this format allows it" now lists only the points that apply to that card. The shared general list is gone. Rofellos is recorded as being on the Reserved List.
+
+## v60
+- For a card this format allows despite a Commander ban, the card view now leads with "Why this format allows it" (open, not collapsed), then "Why Commander bans it". The app refers to the owner as "this format's creator" instead of "you".
