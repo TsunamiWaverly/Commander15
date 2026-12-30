@@ -10,7 +10,7 @@ import argparse, datetime, hashlib, json, os, re, sys, urllib.parse, urllib.requ
 
 PAGE = 'https://magic.wizards.com/en/rules'
 UA = 'Mozilla/5.0 (compatible; pre-m15-rules-updater)'
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cr')
+OUT = os.path.join(os.getcwd(), 'cr')   # the workflow runs from the repository root, so this works wherever the script is saved
 
 
 def get(url):
