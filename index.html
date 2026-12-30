@@ -259,13 +259,26 @@ footer a{color:inherit}
 .bracket summary{cursor:pointer;font-weight:600}
 .btab{width:100%;border-collapse:collapse;font-size:13px}.btab th,.btab td{text-align:left;padding:3px 4px;vertical-align:top;border-top:1px solid rgba(128,128,128,.25)}
 .bracket .muted{opacity:.7;font-size:12.5px}
+.cr-sec{display:grid;gap:8px;margin-top:10px}
+.cr-ta,.cr-in{width:100%;font:inherit;font-size:16px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:9px;margin:4px 0}
+.cr-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cr-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}
+.cr-card.you{border-left:4px solid var(--accent)}
+.cr-text{white-space:pre-wrap}
+.cr-ref{border:0;background:none;color:var(--accent);padding:0 4px;font-size:.92em;text-decoration:underline;border-radius:6px}
+.cr-ref.bad{color:var(--danger)}
+.cr-det{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface)}
+.cr-det summary{cursor:pointer}
+.cr-dlg{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;max-width:min(640px,94vw);max-height:80vh;overflow:auto}
+.cr-dlg #crDlgBody{white-space:pre-wrap;margin-bottom:10px}
+.cr-dlg::backdrop{background:rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="bar">
     <h1>Pre-M15<small>Commander</small></h1>
-    <span class="barbtns"><button id="deckBtn" class="ghost" type="button">Deck <b id="deckCount">0</b></button><button id="dataBtn" class="ghost" type="button" aria-expanded="false" aria-controls="syncPanel">Updates</button><button id="fbOpen" class="ghost" type="button" hidden>Feedback</button></span>
+    <span class="barbtns"><button id="deckBtn" class="ghost" type="button">Deck <b id="deckCount">0</b></button><button id="rulesBtn" class="ghost" type="button">Rules</button><button id="dataBtn" class="ghost" type="button" aria-expanded="false" aria-controls="syncPanel">Updates</button><button id="fbOpen" class="ghost" type="button" hidden>Feedback</button></span>
   </div>
   <input id="q" type="search" placeholder="Search name, type or rules text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search cards">
   <div class="cmdr" id="cmdrRow">
@@ -351,6 +364,8 @@ footer a{color:inherit}
     <div class="status" id="status" aria-live="polite"></div>
     <div class="err" id="err" role="alert" hidden></div>
     <div class="updrow"><button id="checkBtn" class="ghost" type="button">Check for updates</button><span id="checkMsg" class="status" aria-live="polite"></span></div>
+    <p class="status" id="crLine"></p>
+    <p class="status" id="crCheckMsg" aria-live="polite"></p>
     <p class="status" id="banNote" hidden></p>
     <details id="syncDiff" hidden><summary id="syncDiffSum"></summary><div id="syncDiffBody"></div></details>
     <p class="status" id="appVer"></p>
@@ -460,6 +475,54 @@ footer a{color:inherit}
     </form>
   </div>
 </div>
+<div id="rulesSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Rules judge" hidden>
+  <div class="sheet-bar">
+    <h2 class="sg-title">Rules judge</h2>
+    <button id="rulesClose" class="ghost" type="button">Close</button>
+  </div>
+  <div class="sg-scroll">
+    <p class="status" id="crStatus">No rules loaded.</p>
+    <section id="crSetup" class="panel">
+      <h2>Load the Comprehensive Rules</h2>
+      <p>The rules are downloaded from this site and kept on this device, so they work offline afterwards. The app will tell you when a new version is out.</p>
+      <button id="crDownload" class="btn" type="button">Download the rules</button>
+      <p class="status" id="crSetupMsg" aria-live="polite"></p>
+      <p>Or choose the <b>TXT</b> file yourself from <a href="https://magic.wizards.com/en/rules" target="_blank" rel="noopener">magic.wizards.com/rules</a>:</p>
+      <input type="file" id="crFile" accept=".txt,text/plain" aria-label="Comprehensive Rules TXT file">
+      <details><summary class="status">Or paste the text</summary><textarea id="crPaste" rows="4" class="cr-ta" aria-label="Comprehensive Rules text"></textarea><button id="crUsePaste" class="btn alt" type="button">Use pasted text</button></details>
+      <div id="crErr" class="err" role="alert"></div>
+    </section>
+    <div id="crApp" hidden>
+      <div class="seg" id="crTabs"><button type="button" data-crt="ask" aria-pressed="true">Ask the judge</button><button type="button" data-crt="find" aria-pressed="false">Search rules</button></div>
+      <section id="crAsk" class="cr-sec">
+        <p class="status" id="crMode"></p>
+        <div id="crLog" aria-live="polite"></div>
+        <div id="crExamples" class="cr-row"></div>
+        <label for="crQ" class="status">Your question</label>
+        <textarea id="crQ" rows="3" class="cr-ta" placeholder="What happens if…"></textarea>
+        <details class="cr-det"><summary class="status">Extra card text and format</summary>
+          <textarea id="crCards" rows="4" class="cr-ta" placeholder="Cards in the card list are found automatically. Paste Oracle text here for any others."></textarea>
+          <input type="text" id="crFormat" class="cr-in" value="Commander (only cards printed before Magic 2015)" aria-label="Format">
+        </details>
+        <div class="cr-row"><button class="btn" id="crSend" type="button">Look up rules</button><button id="crStop" class="ghost" type="button" hidden>Stop</button><button id="crReset" class="ghost" type="button">New question</button></div>
+        <details class="cr-det" id="crKeyBox"><summary class="status">AI connection (optional)</summary>
+          <p class="status">To get written rulings instead of a lookup, add your own Anthropic API key (from console.anthropic.com). It is kept only in this browser and is sent only to api.anthropic.com. Usage is billed to your Anthropic account. Nothing else in the app needs it.</p>
+          <input type="password" id="crKey" class="cr-in" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Anthropic API key">
+          <input type="text" id="crModel" class="cr-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Model">
+          <div class="cr-row"><button id="crKeySave" class="btn alt" type="button">Save</button><button id="crKeyDel" class="ghost" type="button" hidden>Remove key</button></div>
+          <p class="status" id="crKeyState" aria-live="polite"></p>
+        </details>
+        <p class="credit">Not a certified judge. Tap a rule number to check the wording. At events, the Head Judge decides. Tournament penalties and ban lists are not in the Comprehensive Rules.</p>
+      </section>
+      <section id="crFind" class="cr-sec" hidden>
+        <input type="search" id="crS" class="cr-in" placeholder="Rule number, keyword or phrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search the rules">
+        <div id="crResults"></div>
+      </section>
+      <div><button id="crSwap" class="ghost" type="button">Load a different rules file</button></div>
+    </div>
+  </div>
+</div>
+<dialog id="crDlg" class="cr-dlg"><div id="crDlgBody"></div><form method="dialog"><button class="btn alt">Close</button></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="updateBar" class="updatebar" role="status" aria-live="polite" hidden>
   <span id="updateMsg"></span>
@@ -762,12 +825,373 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v60'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v61'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } };
+  /* ---------- rules judge ---------- */
+  // The Comprehensive Rules (CR): parsing and search. Pure code with no page access, so it can be tested on its own.
+  /* CR-CORE-START */
+  const crCore = (() => {
+    const S = { rules: [], byId: new Map(), gloss: [], effective: '', index: null };
+    function parse(raw) {
+      const lines = raw.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+      const eff = (raw.match(/effective as of ([A-Z][a-z]+ \d{1,2}, \d{4})/) || [])[1] || '';
+      const out = [], map = new Map(), g = [];
+      let cur = null, mode = 'rules', block = [];
+      const flush = () => { if (block.length > 1) g.push({ term: block[0], def: block.slice(1).join('\n') }); block = []; };
+      for (const line of lines) {
+        const t = line.trim();
+        if (mode === 'rules') {
+          if (t === 'Glossary' && map.has('100.1')) { mode = 'gloss'; cur = null; continue; }
+          const m = t.match(/^(\d{3}\.\d+[a-z]?)\.?\s+(.*)/) || t.match(/^(\d{3})\.\s+(.*)/);
+          if (m) {
+            // the table of contents repeats the section headings; the later copy wins
+            cur = map.get(m[1]);
+            if (cur) cur.text = m[2]; else { cur = { id: m[1], text: m[2] }; map.set(m[1], cur); out.push(cur); }
+          } else if (!t || /^\d\.\s/.test(t)) cur = null;
+          else if (cur) cur.text += '\n' + t;
+        } else {
+          if (t === 'Credits') { flush(); break; }
+          if (!t) flush(); else block.push(t);
+        }
+      }
+      flush();
+      return { rules: out, map, gloss: g, effective: eff };
+    }
+    const STOP = new Set('a an the of to in on is are be it its if and or that this with for as at by from can do does what when how i my me you your will would'.split(' '));
+    const toks = s => (s.toLowerCase().match(/[a-z0-9+\/-]+/g) || []).filter(w => !STOP.has(w)).map(w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w.length > 3 ? w.replace(/s$/, '') : w);
+    function build() {
+      const df = new Map(); let total = 0;
+      const docs = S.rules.map(r => {
+        const sec = S.byId.get(r.id.slice(0, 3));
+        const ws = toks((sec && sec !== r ? sec.text + ' ' : '') + r.text);
+        const tf = new Map(); ws.forEach(w => tf.set(w, (tf.get(w) || 0) + 1));
+        tf.forEach((_, w) => df.set(w, (df.get(w) || 0) + 1));
+        total += ws.length;
+        return { r, tf, len: ws.length };
+      });
+      S.index = { docs, df, avg: total / (docs.length || 1) };
+    }
+    function family(id) {
+      if (!S.byId.has(id)) return [];
+      return S.rules.filter(r => r.id === id || (r.id.startsWith(id) && (id.length === 3 || /^[a-z]$/.test(r.id.slice(id.length)) || (!/[a-z]$/.test(id) && r.id[id.length] === '.'))));
+    }
+    function search(q, n) {
+      q = String(q || '');
+      if (!S.index) return [];
+      if (/^\d{3}(\.\d+[a-z]?)?\.?$/.test(q.trim())) return family(q.trim().replace(/\.$/, '')).slice(0, n);
+      const words = [...new Set(toks(q))], N = S.index.docs.length;
+      return S.index.docs.map(d => {
+        let s = 0;
+        for (const w of words) {
+          const f = d.tf.get(w); if (!f) continue;
+          const df = S.index.df.get(w);
+          s += Math.log(1 + (N - df + .5) / (df + .5)) * f * 2.2 / (f + 1.2 * (.25 + .75 * d.len / S.index.avg));
+        }
+        return [s, d.r];
+      }).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
+    }
+    const glossFind = term => {
+      const t = String(term || '').toLowerCase().trim(); if (!t) return [];
+      const exact = S.gloss.filter(e => e.term.toLowerCase() === t);
+      return (exact.length ? exact : S.gloss.filter(e => e.term.toLowerCase().includes(t))).slice(0, 6);
+    };
+    const slimRules = list => list.map(r => ({ rule: r.id, text: r.text.slice(0, 1500) }));
+    // Parses and installs a rules file. Returns null (and changes nothing) if it does not look like the full CR.
+    function load(raw) {
+      const p = parse(raw);
+      if (p.rules.length < 500 || !p.map.has('100.1')) return null;
+      S.rules = p.rules; S.byId = p.map; S.gloss = p.gloss; S.effective = p.effective; build();
+      return S;
+    }
+    return { S, parse, load, search, family, glossFind, slimRules };
+  })();
+  /* CR-CORE-END */
+
+  const STOP_TERMS = new Set(['what','when','with','does','that','this','have','will','from','your','their','there','which','would','could','happen','happens','card','cards','game','turn','player','players','play','cast','deck','also','then','than','they','them','into','only','once','each','both','other','another']);
+  const CR_DIR = 'cr/';                 // the update workflow publishes cr/cr.json and cr/cr.txt next to the app
+  const DEFAULT_MODEL = 'claude-sonnet-5-5';
+  let crMeta = null;                    // {effective, sha, at, src} of the rules saved on this device
+  let crReady = false;                  // rules parsed into memory
+  let crChat = [], crCtl = null, crBusy = false;
+  let pendingRules = null;              // cr.json of a newer rules file, waiting for the user to accept it
+
+  const crMk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const crDate = s => s || '(date not found)';
+  async function crFetchInfo() {
+    const r = await fetch(CR_DIR + 'cr.json', { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.sha && j.effective ? j : null;
+  }
+  // Installs rules text and remembers it. info (from cr.json) is absent for a file the user chose themselves.
+  function crInstall(text, info, save) {
+    if (!crCore.load(text)) return false;
+    crReady = true;
+    crMeta = { effective: crCore.S.effective || (info && info.effective) || '', sha: info ? info.sha : null, at: Date.now(), src: info ? 'site' : 'file' };
+    if (save) kvPut([['cr', text], ['crmeta', crMeta]]).catch(() => { $('crStatus').textContent += ' · could not be saved, load again next visit'; });
+    pendingRules = null;
+    crRenderStatus(); renderUpdateBar();
+    return true;
+  }
+  async function crDownload() {
+    const info = await crFetchInfo();
+    if (!info) throw new Error('The rules have not been published on this site yet.');
+    const r = await fetch(CR_DIR + 'cr.txt?v=' + encodeURIComponent(String(info.sha).slice(0, 16)), { cache: 'no-cache' });
+    if (!r.ok) throw new Error('The rules file could not be downloaded (' + r.status + ').');
+    const text = await r.text();
+    if (!crInstall(text, info, true)) throw new Error('The downloaded file does not look like the full Comprehensive Rules.');
+  }
+  function crDecode(buf) {
+    const b = new Uint8Array(buf);
+    if (b[0] === 255 && b[1] === 254) return new TextDecoder('utf-16le').decode(buf);
+    if (b[0] === 254 && b[1] === 255) return new TextDecoder('utf-16be').decode(buf);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function crRenderStatus() {
+    const have = crMeta && crMeta.effective != null;
+    $('crStatus').textContent = have ? 'Rules effective ' + crDate(crMeta.effective) + (crReady ? ' · ' + crCore.S.rules.length + ' entries' : '') : 'No rules loaded.';
+    $('crLine').textContent = have ? 'Comprehensive Rules: effective ' + crDate(crMeta.effective) + (pendingRules ? ' (a newer version is available)' : '') + '.' : '';
+    $('crSetup').hidden = crReady;
+    $('crApp').hidden = !crReady;
+  }
+  // Rules update check: compares the published cr.json with what is saved here. Only runs once rules have been loaded.
+  async function checkRules(manual) {
+    if (!crMeta) { if (manual) $('crCheckMsg').textContent = 'The Comprehensive Rules have not been loaded yet (open Rules to load them).'; return; }
+    if (!manual && Date.now() - (+lsGet('prem15.crCheck') || 0) < CHECK_EVERY) return;
+    lsSet('prem15.crCheck', String(Date.now()));
+    let info = null;
+    try { info = await crFetchInfo(); } catch (e) { if (manual) $('crCheckMsg').textContent = 'Could not check the Comprehensive Rules (offline?).'; return; }
+    if (!info) { if (manual) $('crCheckMsg').textContent = 'This site does not publish Comprehensive Rules updates yet.'; return; }
+    const newer = crMeta.sha ? crMeta.sha !== info.sha : crMeta.effective !== info.effective;
+    if (newer) { pendingRules = info; if (manual) barDismissed = false; }
+    if (manual) $('crCheckMsg').textContent = newer ? 'New Comprehensive Rules are available (effective ' + info.effective + ').' : 'The Comprehensive Rules are up to date (effective ' + crDate(crMeta.effective) + ').';
+    crRenderStatus(); renderUpdateBar();
+  }
+  async function runRulesUpdate() {
+    el.updateBar.hidden = true;
+    toast('Downloading the new rules…');
+    try { await crDownload(); toast('Rules updated (effective ' + crDate(crMeta.effective) + ').'); }
+    catch (e) { toast('Rules update failed: ' + e.message); barDismissed = false; renderUpdateBar(); }
+  }
+
+  /* display */
+  function crShowRule(id) {
+    const base = id.replace(/[a-z]$/, '');
+    const list = crCore.family(base.includes('.') ? base : id);
+    $('crDlgBody').textContent = list.length ? list.slice(0, 60).map(r => r.id + '  ' + r.text).join('\n\n') : 'Rule ' + id + ' is not in the loaded file.';
+    $('crDlg').showModal();
+  }
+  // Writes text into node with every rule number turned into a tappable button.
+  function crRich(node, text) {
+    node.textContent = '';
+    text.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').split(/(\b[1-9]\d{2}\.\d+[a-z]?)/).forEach((part, i) => {
+      if (i % 2) {
+        const ok = crCore.S.byId.has(part);
+        const b = crMk('button', 'cr-ref' + (ok ? '' : ' bad'), part + (ok ? '' : ' (not found)'));
+        b.type = 'button'; b.onclick = () => crShowRule(part); node.append(b);
+      } else node.append(part);
+    });
+  }
+  function crBubble(role, text) {
+    const c = crMk('div', 'cr-card' + (role === 'user' ? ' you' : '')), t = crMk('div', 'cr-text');
+    crRich(t, text); c.append(t); $('crLog').append(c);
+    c.scrollIntoView({ block: 'nearest' });
+    return t;
+  }
+
+  /* judge */
+  const crPrompt = () => 'You are a Magic: The Gathering rules judge. The Comprehensive Rules loaded by the user (effective ' + (crCore.S.effective || 'date unknown') + ') are your authority; they may be newer than what you remember.\n' +
+    'Before ruling, use the tools to find and read the governing rules. Cite only rule numbers you have read in this conversation\'s excerpts or tool results, written like 702.19b.\n' +
+    'Answer format: first a one-line ruling; then a short step-by-step explanation with citations; then any assumption you made.\n' +
+    'The user plays a custom Commander format in which only cards printed before Magic 2015 are legal (silver-bordered and ante cards are allowed). When a question names a card, call get_card to read its current Oracle text instead of relying on memory. ' +
+    'The rules do not cover which cards are legal, ban lists, tournament policy, or the special rules of silver-bordered, acorn or ante cards; if the answer depends on those, say so instead of guessing. ' +
+    'If a card is not found by get_card and the user has not pasted its text, say what you assumed or ask for it. Plain text, no tables or headings.';
+  const CR_TOOLS = [
+    { name: 'search_rules', description: 'Keyword search of the Comprehensive Rules. Returns up to 10 rules.', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] }, execute: async i => crCore.slimRules(crCore.search(i.query, 10)) },
+    { name: 'get_rule', description: 'Read a rule or section and its subrules by number, e.g. 613 or 702.19.', inputSchema: { type: 'object', properties: { number: { type: 'string' } }, required: ['number'] }, execute: async i => crCore.slimRules(crCore.family(String(i.number).trim().replace(/\.$/, '')).slice(0, 50)) },
+    { name: 'glossary', description: 'Look up a term in the rules glossary.', inputSchema: { type: 'object', properties: { term: { type: 'string' } }, required: ['term'] }, execute: async i => crCore.glossFind(i.term) },
+    { name: 'get_card', description: 'Look up a card by name in this app\'s card list (every card printed before Magic 2015): current Oracle text, type, mana cost and whether it is legal in this format.', inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, execute: async i => crLookupCard(i.name) }
+  ];
+  function crLookupCard(name) {
+    if (!cards.length) return { error: 'The card list has not been downloaded in this app, so cards cannot be looked up. Ask the user to paste the Oracle text.' };
+    const n = norm(String(name || '')).trim(); if (!n) return { error: 'No name given.' };
+    let c = nameIdx.get(n);
+    if (!c) { const hits = cards.filter(x => x.nm.includes(n)).slice(0, 5); if (hits.length === 1) c = hits[0]; else if (hits.length) return { error: 'Several cards match; ask which one.', matches: hits.map(x => x.n) }; }
+    if (!c) return { error: 'Not found. It may be newer than Magic 2015 and so outside this format. Ask the user to paste its Oracle text.' };
+    return { name: c.n, mana_cost: c.mc, type: c.t, oracle_text: c.o, power_toughness: c.pt || undefined, legal_in_this_format: c.l === 'legal' };
+  }
+  // Claude through the user's own Anthropic API key. The key stays in this browser and goes only to api.anthropic.com.
+  async function crApiSample(system, msgs, o) {
+    const key = lsGet('prem15.apiKey'), model = lsGet('prem15.model') || DEFAULT_MODEL;
+    const conv = msgs.map(m => ({ role: m.role, content: m.content }));
+    const toolDefs = o.tools.map(t => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
+    for (let turn = 0; turn < 8; turn++) {
+      let res;
+      try {
+        res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', signal: o.signal,
+          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model, max_tokens: 2048, system, messages: conv, tools: toolDefs })
+        });
+      } catch (e) { if (e && e.name === 'AbortError') throw e; const err = new Error('Could not reach api.anthropic.com. Check your connection.'); err.code = 'network'; throw err; }
+      if (!res.ok) {
+        let msg = ''; try { msg = ((await res.json()).error || {}).message || ''; } catch (e) { /* not JSON */ }
+        const err = new Error(msg || 'The request failed (' + res.status + ').');
+        err.code = res.status === 401 || res.status === 403 ? 'bad_key' : res.status === 429 ? 'rate_limited' : 'http';
+        throw err;
+      }
+      const j = await res.json();
+      const textOf = j.content.filter(b => b.type === 'text').map(b => b.text).join('');
+      const uses = j.content.filter(b => b.type === 'tool_use');
+      if (j.stop_reason !== 'tool_use' || !uses.length) return { text: textOf, truncated: j.stop_reason === 'max_tokens' };
+      conv.push({ role: 'assistant', content: j.content });
+      o.onText({ text: 'Checking the rules: ' + uses.map(u => u.name.replace('_', ' ')).join(', ') + '…' });
+      const results = [];
+      for (const u of uses) {
+        const tool = o.tools.find(t => t.name === u.name);
+        let out; try { out = tool ? await tool.execute(u.input || {}) : { error: 'Unknown tool.' }; } catch (e) { out = { error: String(e && e.message || e) }; }
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out) });
+      }
+      conv.push({ role: 'user', content: results });
+    }
+    return { text: 'I could not settle this within the allowed number of lookups. Try asking a narrower question.', truncated: true };
+  }
+  const crPickSampler = () => (lsGet('prem15.apiKey') ? (system, msgs, o) => crApiSample(system, msgs, o) : null);
+  /* Offline "judge": no AI. Finds the cards, glossary terms and rules a question touches and lays them out with tappable rule numbers. */
+  const crClip = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
+  function crCardsIn(q) {
+    if (!cards.length) return [];
+    const w = norm(q).replace(/[^a-z0-9' ,\-]/g, ' ').split(/\s+/).filter(Boolean), found = [], seen = new Set();
+    for (let len = Math.min(6, w.length); len >= 1; len--) {
+      for (let i = 0; i + len <= w.length; i++) {
+        const phrase = w.slice(i, i + len).join(' ').replace(/[,]/g, '');
+        if (len === 1 && phrase.length < 5) continue;
+        const c = nameIdx.get(phrase) || nameIdx.get(w.slice(i, i + len).join(' '));
+        if (c && !seen.has(c.i)) { seen.add(c.i); found.push(c); }
+      }
+    }
+    return found.slice(0, 4);
+  }
+  function crLocalAnswer(q, extra) {
+    const R = crCore, out = [], used = new Set();
+    const cs = crCardsIn(q + ' ' + extra);
+    if (cs.length) {
+      out.push('CARDS (from this app\'s card list)');
+      for (const c of cs) out.push(c.n + (c.mc ? '  ' + c.mc : '') + '\n' + c.t + (c.pt ? '  ' + c.pt : '') + '\n' + c.o + '\nLegal in this format: ' + (c.l === 'legal' ? 'yes' : 'no (' + legLabel(c) + ')'));
+    }
+    // glossary terms: whole words or word pairs from the question, plus keywords on the cards
+    const words = norm(q + ' ' + extra + ' ' + cs.map(c => c.k + ' ' + c.o).join(' ')).replace(/[^a-z0-9' \-]/g, ' ').split(/\s+/).filter(Boolean);
+    const terms = new Map();
+    for (let len = 3; len >= 1; len--) for (let i = 0; i + len <= words.length; i++) {
+      const t = words.slice(i, i + len).join(' ');
+      if (t.length < 4 || STOP_TERMS.has(t)) continue;
+      for (const g of R.S.gloss) if (g.term.toLowerCase() === t && !terms.has(g.term)) terms.set(g.term, g);
+    }
+    const gl = [...terms.values()].slice(0, 6);
+    if (gl.length) { out.push('TERMS'); for (const g of gl) out.push(g.term + ': ' + crClip(g.def, 700)); }
+    // rules cited by those glossary entries, then the best keyword matches
+    const cited = [];
+    for (const g of gl) for (const m of g.def.match(/\b[1-9]\d{2}\.\d+[a-z]?/g) || []) { const b = m.replace(/[a-z]$/, ''); if (!cited.includes(b)) cited.push(b); }
+    const rules = [];
+    for (const id of cited.slice(0, 3)) for (const r of R.family(id).slice(0, 5)) if (!used.has(r.id)) { used.add(r.id); rules.push(r); }
+    for (const r of R.search(q + ' ' + extra, 8)) if (!used.has(r.id)) { used.add(r.id); rules.push(r); }
+    if (rules.length) { out.push('RULES THAT LIKELY APPLY'); for (const r of rules.slice(0, 14)) out.push(r.id + '  ' + crClip(r.text, 600)); }
+    if (!cs.length && !gl.length && !rules.length) return 'I could not find anything in the rules for that. Try other words, a rule number, or a keyword like “trample”.';
+    return out.join('\n\n') + '\n\nThis is a lookup of the cards, terms and rules your question touches, not a ruling. It does not work through how they interact. Tap a rule number to read the full wording.';
+  }
+  function crSetBusy(b) { crBusy = b; $('crSend').disabled = b; $('crStop').hidden = !b; }
+  async function crAsk() {
+    const q = $('crQ').value.trim(); if (!q || crBusy) return;
+    const sampler = crPickSampler();
+    if (!sampler) {   // no AI connection: answer from the rules file itself
+      const cardsTxt0 = $('crCards').value.trim();
+      crBubble('user', q); crBubble('assistant', crLocalAnswer(q, cardsTxt0)); $('crExamples').hidden = true; $('crQ').value = '';
+      return;
+    }
+    crSetBusy(true);
+    const cardsTxt = $('crCards').value.trim(), fmt = $('crFormat').value.trim();
+    const found = crCore.slimRules(crCore.search(q + ' ' + cardsTxt, 12));
+    const content = q + (fmt ? '\n\nFormat: ' + fmt : '') + (cardsTxt ? '\n\nCard text:\n' + cardsTxt : '') + '\n\nPossibly relevant rules:\n' + found.map(r => r.rule + ' ' + r.text).join('\n');
+    const msgs = [...crChat.map(h => ({ role: h.role, content: h.content })), { role: 'user', content }];
+    crBubble('user', q);
+    const out = crBubble('assistant', 'Checking the rules…'); $('crExamples').hidden = true;
+    crCtl = new AbortController();
+    try {
+      const res = await sampler(crPrompt(), msgs, { tools: CR_TOOLS, signal: crCtl.signal, onText: ({ text }) => { out.textContent = text; } });
+      const answer = res.text + (res.truncated ? '\n\n(Answer was cut off. Ask me to continue.)' : '');
+      crRich(out, answer);
+      crChat.push({ role: 'user', content }, { role: 'assistant', content: answer });
+      $('crQ').value = '';
+    } catch (e) {
+      const why = { rate_limited: 'A usage limit was hit. Wait a bit and try again.', not_granted: 'Permission to ask Claude was not given.', bad_key: 'The API key was rejected. Check it under “AI connection”.' }[e && e.code];
+      out.textContent = crCtl.signal.aborted ? 'Stopped.' : (why || 'Could not get a ruling: ' + ((e && e.message) || 'unknown error'));
+    }
+    crSetBusy(false);
+  }
+  function crRenderKey() {
+    const has = !!lsGet('prem15.apiKey');
+    $('crKeyState').textContent = has ? 'An API key is saved on this device.' : 'No API key saved.';
+    $('crSend').textContent = has ? 'Get ruling' : 'Look up rules';
+    $('crMode').textContent = has ? 'Rulings are written by Claude with your API key, using the rules file and the card list.' : 'Works fully offline: finds the cards, terms and rules your question touches. Add an API key under “AI connection” if you also want written rulings.';
+    $('crKeyDel').hidden = !has;
+  }
+  function crSearchUi() {
+    const q = $('crS').value.trim(), box = $('crResults'); box.textContent = '';
+    if (q.length < 3) return;
+    for (const g of crCore.glossFind(q).slice(0, 3)) { const c = crMk('div', 'cr-card'); c.append(crMk('b', null, g.term)); const t = crMk('div', 'cr-text'); crRich(t, g.def); c.append(t); box.append(c); }
+    for (const r of crCore.search(q, 25)) { const c = crMk('div', 'cr-card'), t = crMk('div', 'cr-text'); crRich(t, r.id.includes('.') ? r.id + '  ' + r.text : r.id + '. ' + r.text); c.append(t); box.append(c); }
+    if (!box.childNodes.length) box.append(crMk('p', 'status', 'No matches.'));
+  }
+  async function openRules() {
+    $('rulesSheet').hidden = false; document.body.style.overflow = 'hidden';
+    $('crErr').textContent = '';
+    if (!crReady && crMeta) {   // saved earlier: parse it from storage
+      try { const t = await kvGet('cr'); if (t) { crCore.load(t); crReady = !!crCore.S.rules.length; } } catch (e) { /* fall through to setup */ }
+    }
+    crRenderStatus(); crRenderKey();
+    if (!crReady && !crMeta) crTryAuto();
+  }
+  // First visit: fetch the rules the site publishes. Quietly leaves the manual options up if there are none.
+  async function crTryAuto() {
+    $('crSetupMsg').textContent = 'Checking for the rules on this site…';
+    try { await crDownload(); $('crSetupMsg').textContent = ''; }
+    catch (e) { $('crSetupMsg').textContent = ''; $('crErr').textContent = e.message + ' You can load a TXT file yourself below.'; }
+  }
+  function closeRules() { $('rulesSheet').hidden = true; document.body.style.overflow = ''; }
+  async function initRules() {
+    $('rulesBtn').addEventListener('click', openRules);
+    $('rulesClose').addEventListener('click', closeRules);
+    $('crDownload').addEventListener('click', async () => { $('crErr').textContent = ''; $('crSetupMsg').textContent = 'Downloading…'; try { await crDownload(); } catch (e) { $('crErr').textContent = e.message; } $('crSetupMsg').textContent = ''; });
+    $('crFile').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { if (!crInstall(crDecode(await f.arrayBuffer()), null, true)) $('crErr').textContent = 'That does not look like the full Comprehensive Rules TXT file.'; else $('crErr').textContent = ''; } e.target.value = ''; });
+    $('crUsePaste').addEventListener('click', () => { if (!crInstall($('crPaste').value, null, true)) $('crErr').textContent = 'That does not look like the full Comprehensive Rules TXT file.'; else $('crErr').textContent = ''; });
+    $('crSwap').addEventListener('click', () => { crReady = false; crRenderStatus(); });
+    $('crSend').addEventListener('click', crAsk);
+    $('crStop').addEventListener('click', () => crCtl && crCtl.abort());
+    $('crReset').addEventListener('click', () => { if (crBusy) return; crChat = []; $('crLog').textContent = ''; $('crQ').value = ''; $('crCards').value = ''; $('crExamples').hidden = false; });
+    $('crS').addEventListener('input', crSearchUi);
+    $('crTabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-crt]'); if (!b) return;
+      for (const t of $('crTabs').querySelectorAll('[data-crt]')) t.setAttribute('aria-pressed', String(t === b));
+      $('crAsk').hidden = b.dataset.crt !== 'ask'; $('crFind').hidden = b.dataset.crt !== 'find';
+    });
+    for (const ex of ['How does trample work with deathtouch?', 'Explain the layer system with an example', 'Can I respond to a land being played?']) {
+      const b = crMk('button', 'ghost', ex); b.type = 'button'; b.onclick = () => { $('crQ').value = ex; crAsk(); }; $('crExamples').append(b);
+    }
+    $('crKeySave').addEventListener('click', () => {
+      const k = $('crKey').value.trim(), m = $('crModel').value.trim();
+      if (k) { if (!/^sk-ant-/.test(k)) { $('crKeyState').textContent = 'That does not look like an Anthropic API key (it starts with sk-ant-).'; return; } lsSet('prem15.apiKey', k); $('crKey').value = ''; }
+      if (m && m !== DEFAULT_MODEL) lsSet('prem15.model', m); else try { localStorage.removeItem('prem15.model'); } catch (e) { /* ignore */ }
+      crRenderKey();
+    });
+    $('crKeyDel').addEventListener('click', () => { try { localStorage.removeItem('prem15.apiKey'); } catch (e) { /* ignore */ } crRenderKey(); });
+    $('crModel').value = lsGet('prem15.model') || DEFAULT_MODEL;
+    try { const m = await kvGet('crmeta'); if (m) { crMeta = m; crRenderStatus(); } } catch (e) { /* storage unavailable */ }
+    setTimeout(() => checkRules(false), 5000);
+  }
   async function scryfallBulkAt() {
     try {
       const r = await fetchJson(API + '/bulk-data');
@@ -822,6 +1246,7 @@ footer a{color:inherit}
     if (pendingShare) { msg = 'Shared deck “' + (pendingShare.n || 'Shared deck') + '” (' + pendingShare.d.length + ' cards).' + (cards.length ? '' : isApp() ? ' Download the card list first.' : ' Have the app on your Home Screen? Tap Copy link, open the app, and paste it in Import. Or download the card list here to use it in this browser.'); go = cards.length ? 'Open' : 'Update cards'; }
     else if (pendingApp) { msg = 'A new version of the app is ready.'; go = 'Reload'; }
     else if (pendingData) { msg = pendingData.format ? 'This version needs a fresh card download.' : 'Scryfall has newer card data (legalities, errata).'; go = 'Update cards'; }
+    else if (pendingRules) { msg = 'New Comprehensive Rules are available (effective ' + (pendingRules.effective || 'new') + ').'; go = 'Update rules'; }
     el.updateCopy.hidden = !(pendingShare && !isApp());
     el.updateBar.hidden = !msg || barDismissed;
     el.updateMsg.textContent = msg; el.updateGo.textContent = go;
@@ -831,6 +1256,7 @@ footer a{color:inherit}
     sync();
   }
   async function checkUpdates(manual) {
+    checkRules(manual);
     if (syncing) return;
     if (!manual && (Date.now() - (+lsGet('prem15.lastCheck') || 0) < CHECK_EVERY)) return;
     if (manual) el.checkMsg.textContent = 'Checking…';
@@ -2448,11 +2874,12 @@ footer a{color:inherit}
     el.dataBtn.addEventListener('click', () => { const o = el.syncPanel.hidden; el.syncPanel.hidden = !o; el.dataBtn.setAttribute('aria-expanded', String(o)); });
     el.syncBtn.addEventListener('click', sync);
     el.checkBtn.addEventListener('click', () => checkUpdates(true));
+    initRules();
     el.fbOpen.hidden = !FEEDBACK_URL;
     el.fbOpen.addEventListener('click', openFeedback);
     el.fbClose.addEventListener('click', closeFeedback);
     el.fbForm.addEventListener('submit', sendFeedback);
-    el.updateGo.addEventListener('click', () => { if (pendingShare) { if (cards.length) openShared(); else runDataUpdate(); } else if (pendingApp) location.reload(); else runDataUpdate(); });
+    el.updateGo.addEventListener('click', () => { if (pendingShare) { if (cards.length) openShared(); else runDataUpdate(); } else if (pendingApp) location.reload(); else if (!pendingData && pendingRules) runRulesUpdate(); else runDataUpdate(); });
     el.linkBtn.addEventListener('click', shareLink);
     el.spoilBtn.addEventListener('click', openSpoiler);
     window.addEventListener('hashchange', readShareHash);
@@ -2496,7 +2923,8 @@ footer a{color:inherit}
     el.sgList.addEventListener('click', e => { const m = e.target.closest('.sg-mb'); if (m) { toggleMaybe(cards[+m.dataset.mb]); return; } const b = e.target.closest('[data-sa]'); if (b) toggleCard(cards[+b.dataset.sa]); });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (!el.fbSheet.hidden) closeFeedback(); else if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
+      if ($('crDlg').open) return;
+      if (!$('rulesSheet').hidden) closeRules(); else if (!el.fbSheet.hidden) closeFeedback(); else if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
     });
     el.deckBtn.addEventListener('click', openDeck);
     el.deckClose.addEventListener('click', closeDeck);

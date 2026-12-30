@@ -221,3 +221,12 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 
 ## v60
 - For a card this format allows despite a Commander ban, the card view now leads with "Why this format allows it" (open, not collapsed), then "Why Commander bans it". The app refers to the owner as "this format's creator" instead of "you".
+
+## v61: Rules judge and Comprehensive Rules updates
+
+- New **Rules** button in the header opens the Rules judge: **Ask the judge** and **Search rules** (rule numbers, keywords, glossary). Tap any rule number to read the full wording.
+- **No AI and no account needed.** Ask the judge finds the cards from your card list, the glossary terms, and the rules your question touches, and lays them out with tappable rule numbers. It is a lookup, not a ruling. Under "AI connection (optional)" someone can add their own Anthropic API key to get written rulings; the key stays in that browser and goes only to api.anthropic.com.
+- The rules are kept on the device (IndexedDB), so they work offline.
+- **Keeping the rules current.** `.github/workflows/update-cr.yml` runs daily on GitHub. `tools/update_cr.py` reads magic.wizards.com/en/rules, downloads the TXT, and (only if it changed) commits `cr/cr.txt` and `cr/cr.json`. The app compares `cr/cr.json` with the rules saved on the device, at most every 6 hours, and shows an "Update rules" prompt. Updates panel → Check for updates also checks. The first time it needs to run once: GitHub → Actions → Update Comprehensive Rules → Run workflow. If finding the link ever fails, run it with the TXT URL filled in.
+- The service worker does not cache `cr/`.
+- Upload the whole folder, including the hidden `.github` folder, to the repository.

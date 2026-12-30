@@ -1,5 +1,5 @@
 // Caches the app shell so the app opens offline. Card data lives in IndexedDB, not here.
-const VERSION = 'prem15-v60';
+const VERSION = 'prem15-v61';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,9 @@ self.addEventListener('activate', e => {
 // Network first (so updates arrive when online), cache as the offline fallback.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const u = new URL(req.url);
+  // The rules files (cr/) are big and are kept in IndexedDB by the app, so they are not cached here.
+  if (req.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/cr/')) return;
   e.respondWith(
     fetch(req, { cache: 'no-cache' }) // revalidate with the server so a fresh deploy is not hidden by the browser's HTTP cache
       .then(res => {
