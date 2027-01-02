@@ -243,3 +243,7 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 - **Rules judge:** when a question names a card from the card list, its official rulings are included in the answer.
 - **Prepared rulings.** About 40 common situations (trample and deathtouch, first and double strike, lifelink, the stack, playing lands, layers, commander tax and damage, and more) have a written ruling that appears first in the answer. Each cites Comprehensive Rules numbers that were checked against the rules effective November 6, 2026. The cited number is tappable and shows the current rule text. If a rules update renumbers a rule, the number shows in red as "(not found)".
 - Prepared rulings are in the `PREP` list in `index.html`. Add or correct one there.
+
+## v64: Rulings in the expanded result row
+
+- The "Official rulings" drop-down now also appears in the expanded view of a search result (tap a card row), below "View on Scryfall". It loads only when opened, and shares the same 30-day saved copy as the card viewer.

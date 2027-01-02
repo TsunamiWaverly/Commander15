@@ -273,6 +273,7 @@ footer a{color:inherit}
 .cr-dlg #crDlgBody{white-space:pre-wrap;margin-bottom:10px}
 .cr-dlg::backdrop{background:rgba(0,0,0,.5)}
 .vw-why .rul{margin:8px 0;color:var(--fg)}.vw-why .rd{color:var(--muted);font-size:.78rem}.vw-why summary{cursor:pointer;font-weight:600}
+.detail .vw-why{width:min(100%,520px)}
 </style>
 </head>
 <body>
@@ -822,7 +823,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v63'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v64'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1574,7 +1575,7 @@ footer a{color:inherit}
     return '<div class="detail">' + (p.im ? '<img class="big" alt="' + esc(c.n) + '" src="' + IMG_BASE + 'normal/' + esc(p.im) + '">' : '') +
       '<div class="full">' + syms(c.o || 'No rules text.') + '</div>' +
       '<div class="facts">' + [c.pt, 'Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), isGc(c) ? 'Game Changer' : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
-      (p.u ? '<a href="' + esc(p.u) + '" target="_blank" rel="noopener">View on Scryfall</a>' : '') + versionsHtml(c) + '</div>';
+      (p.u ? '<a href="' + esc(p.u) + '" target="_blank" rel="noopener">View on Scryfall</a>' : '') + '<div class="vw-why">' + rulingsBox + '</div>' + versionsHtml(c) + '</div>';
   }
   const rowCard = li => (li.dataset.vi !== '' && view[+li.dataset.vi]) || cards[+li.dataset.x];
   function renderList(reset) {
@@ -1776,20 +1777,24 @@ footer a{color:inherit}
       return list;
     } catch (e) { return st ? st[1] : null; } finally { clearTimeout(timer); }
   }
+  // Fills a rulings box body. list is null when they could not be loaded.
+  function fillRulings(body, list) {
+    body.classList.remove('status');
+    if (!list) { body.classList.add('status'); body.textContent = 'Rulings could not be loaded. Check your connection and try again.'; return; }
+    if (!list.length) { body.classList.add('status'); body.textContent = 'There are no official rulings for this card.'; return; }
+    body.innerHTML = list.map(x => '<div class="rul"><span class="rd">' + esc(x.d) + ' · ' + (x.s === 'wotc' ? 'Wizards of the Coast' : 'Scryfall note') + '</span><br>' + syms(x.t) + '</div>').join('');
+  }
+  // A collapsed "Official rulings" box. Nothing is fetched until it is opened.
+  const rulingsBox = '<details class="rul-d"><summary>Official rulings</summary><div class="rul-body status">Loading…</div></details>';
   function renderRulings(c) {
     el.vwRulings.hidden = false;
-    el.vwRulings.innerHTML = '<details><summary>Official rulings</summary><div class="rul-body status">Loading…</div></details>';
+    el.vwRulings.innerHTML = rulingsBox;
     const det = el.vwRulings.firstChild;
     det.addEventListener('toggle', async function once() {
       if (!det.open) return;
       det.removeEventListener('toggle', once);
       const list = await rulingsFor(c);
-      if (viewing !== c) return;
-      const body = det.querySelector('.rul-body');
-      body.classList.remove('status');
-      if (!list) { body.classList.add('status'); body.textContent = 'Rulings could not be loaded. Check your connection and reopen the card.'; return; }
-      if (!list.length) { body.classList.add('status'); body.textContent = 'There are no official rulings for this card.'; return; }
-      body.innerHTML = list.map(x => '<div class="rul"><span class="rd">' + esc(x.d) + ' · ' + (x.s === 'wotc' ? 'Wizards of the Coast' : 'Scryfall note') + '</span><br>' + syms(x.t) + '</div>').join('');
+      if (viewing === c) fillRulings(det.querySelector('.rul-body'), list);
     });
   }
 
@@ -2935,6 +2940,14 @@ footer a{color:inherit}
     el.pickReset.addEventListener('click', resetRefine);
     el.cmdrIdeas.addEventListener('click', () => { if (cmdrCard) openSugg(cmdrCard, 'set'); });
     el.vwClose.addEventListener('click', closeViewer);
+    el.results.addEventListener('toggle', async e => {
+      const det = e.target; if (!det.matches || !det.matches('details.rul-d') || !det.open || det.dataset.done) return;
+      const li = det.closest('.card'); if (!li) return;
+      det.dataset.done = '1';
+      const list = await rulingsFor(rowCard(li));
+      if (!list) delete det.dataset.done;   // let a later open try again
+      fillRulings(det.querySelector('.rul-body'), list);
+    }, true);
     el.cmdrView.addEventListener('click', () => openViewer(cmdrCard));
     document.addEventListener('click', e => {
       const t = e.target.closest('.cmdr-txt[data-view]'); if (t) { openViewer(t.dataset.view === 'consp' ? conspCard() : cmdrCard); return; }
