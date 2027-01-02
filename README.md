@@ -236,3 +236,10 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 - The optional Anthropic API key is gone. Nothing in the app uses AI.
 - Rules judge → **Ask a human judge** opens the Magic Judges rules chat (chat.magicjudges.org/mtgrules) in a new tab and copies the question, the format and the Oracle text of any cards it recognises, so they can be pasted in. That chat is run by Magic Judges volunteers and is not affiliated with Wizards of the Coast.
 - **Look up rules** still works offline: it lists the cards, glossary terms and rules a question touches.
+
+## v63: Official card rulings and prepared rulings
+
+- **Official rulings in the card viewer.** Open a card and expand "Official rulings". They come from Scryfall's rulings (Wizards of the Coast rulings, plus notes marked as Scryfall's), are fetched only when expanded, and are kept on the device for 30 days, so a card works offline after the first look.
+- **Rules judge:** when a question names a card from the card list, its official rulings are included in the answer.
+- **Prepared rulings.** About 40 common situations (trample and deathtouch, first and double strike, lifelink, the stack, playing lands, layers, commander tax and damage, and more) have a written ruling that appears first in the answer. Each cites Comprehensive Rules numbers that were checked against the rules effective November 6, 2026. The cited number is tappable and shows the current rule text. If a rules update renumbers a rule, the number shows in red as "(not found)".
+- Prepared rulings are in the `PREP` list in `index.html`. Add or correct one there.

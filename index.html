@@ -272,6 +272,7 @@ footer a{color:inherit}
 .cr-dlg{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;max-width:min(640px,94vw);max-height:80vh;overflow:auto}
 .cr-dlg #crDlgBody{white-space:pre-wrap;margin-bottom:10px}
 .cr-dlg::backdrop{background:rgba(0,0,0,.5)}
+.vw-why .rul{margin:8px 0;color:var(--fg)}.vw-why .rd{color:var(--muted);font-size:.78rem}.vw-why summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -609,6 +610,7 @@ footer a{color:inherit}
     <div id="vwText" class="vw-text"></div>
     <div id="vwFacts" class="vw-facts"></div>
     <div id="vwWhy" class="vw-why" hidden></div>
+    <div id="vwRulings" class="vw-why" hidden></div>
     <a id="vwLink" href="https://scryfall.com" target="_blank" rel="noopener">View on Scryfall</a>
   </div>
 </div>
@@ -664,7 +666,7 @@ footer a{color:inherit}
     picker:$('picker'), pickQ:$('pickQ'), pickClose:$('pickClose'), pickHint:$('pickHint'), pickList:$('pickList'),
     refineBtn:$('refineBtn'), refine:$('refine'), pickCI:$('pickCI'), pickMode:$('pickMode'), pickThemes:$('pickThemes'), pickMv:$('pickMv'), pickSort:$('pickSort'), pickReset:$('pickReset'),
     cmdrIdeas:$('cmdrIdeas'), deckIdeas:$('deckIdeas'), sugg:$('sugg'), sgTitle:$('sgTitle'), sgClose:$('sgClose'), sgCI:$('sgCI'), sgUse:$('sgUse'), sgLink:$('sgLink'),
-    vwName:$('vwName'), vwWhy:$('vwWhy'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
+    vwName:$('vwName'), vwWhy:$('vwWhy'), vwRulings:$('vwRulings'), vwClose:$('vwClose'), vwImg:$('vwImg'), vwText:$('vwText'), vwFacts:$('vwFacts'), vwLink:$('vwLink'), viewer:$('viewer'), cmdrView:$('cmdrView'), cmdrText:$('cmdrText'),
     sgTags:$('sgTags'), sgCats:$('sgCats'), sgCatField:$('sgCatField'), sgSort:$('sgSort'), sgMsg:$('sgMsg'), sgList:$('sgList'),
     deckBtn:$('deckBtn'), deckCount:$('deckCount'), deckSheet:$('deckSheet'), deckSel:$('deckSel'), deckNew:$('deckNew'), deckClose:$('deckClose'),
     deckName:$('deckName'), deckCmdrName:$('deckCmdrName'), deckCmdrCI:$('deckCmdrCI'), deckCmdrTools:$('deckCmdrTools'), moxBtn:$('moxBtn'), linkBtn:$('linkBtn'), spoilBtn:$('spoilBtn'), moxShare:$('moxShare'), moxShareWrap:$('moxShareWrap'), moxMsg:$('moxMsg'), fbSheet:$('fbSheet'), fbClose:$('fbClose'), fbForm:$('fbForm'), fbType:$('fbType'), fbMsg:$('fbMsg'), fbEmail:$('fbEmail'), fbHp:$('fbHp'), fbSend:$('fbSend'), fbOut:$('fbOut'), fbOpen:$('fbOpen'), updateBar:$('updateBar'), updateMsg:$('updateMsg'), updateGo:$('updateGo'), updateCopy:$('updateCopy'), updateLater:$('updateLater'), checkBtn:$('checkBtn'), checkMsg:$('checkMsg'), syncDiff:$('syncDiff'), bracketBox:$('bracketBox'), bracketSum:$('bracketSum'), bracketBody:$('bracketBody'), banNote:$('banNote'), syncDiffSum:$('syncDiffSum'), syncDiffBody:$('syncDiffBody'), appVer:$('appVer'), gcCount:$('gcCount'), deckZone:$('deckZone'), deckCmdrBtn:$('deckCmdrBtn'), conspTools:$('conspTools'), conspSet:$('conspSet'), conspInfo:$('conspInfo'), conspImg:$('conspImg'), conspName:$('conspName'), conspText:$('conspText'), conspView:$('conspView'), conspChange:$('conspChange'), conspClear:$('conspClear'), deckConspName:$('deckConspName'), deckConspText:$('deckConspText'), deckConspBtn:$('deckConspBtn'),
@@ -820,7 +822,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v62'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v63'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -997,6 +999,62 @@ footer a{color:inherit}
     return t;
   }
 
+  /* Prepared rulings for common situations. Each one is matched by keywords (every group needs at least one hit; a trailing * means "starts with")
+     and cites Comprehensive Rules numbers that were checked against the rules effective November 6, 2026. The app shows the cited rule text from the loaded
+     rules, and flags any number that no longer exists after a rules update. */
+  const PREP = [
+    { t: 'Trample and deathtouch', k: [['trample*'], ['deathtouch*']], a: 'An attacking creature with trample and deathtouch only has to assign 1 damage to each creature blocking it, because any damage from a deathtouch source counts as lethal. It can assign all the rest to the player, planeswalker or battle it is attacking.', r: ['702.19b', '702.2c', '510.1c'] },
+    { t: 'Double strike and lifelink', k: [['double strike', 'double-strike'], ['lifelink*']], a: 'The controller gains life every time the creature deals damage. With double strike it deals damage in both combat damage steps, so it can gain life twice, once for each step (if it is still in combat for the second).', r: ['120.3f', '702.4b'] },
+    { t: 'Deathtouch and first strike', k: [['deathtouch*'], ['first strike', 'first-strike']], a: 'A creature with deathtouch and first strike deals its damage in the first combat damage step. A creature dealt damage by a deathtouch source is destroyed the next time state-based actions are checked, which is before the regular combat damage step, so it never deals regular combat damage. If the other creature has first strike or double strike too, both deal damage at the same time in the first step.', r: ['702.7b', '702.2b', '704.5h', '704.3'] },
+    { t: 'First strike', k: [['first strike', 'first-strike']], p: 0, a: 'Creatures with first strike or double strike deal combat damage in an earlier combat damage step. Creatures with neither deal damage in the regular step, and only if they are still on the battlefield and in combat. So a first striker can kill a blocker or attacker before it deals any damage, unless that creature also has first strike or double strike.', r: ['702.7b', '510.4', '510.2'] },
+    { t: 'Double strike', k: [['double strike', 'double-strike']], p: 0, a: 'A creature with double strike deals combat damage in the first combat damage step and again in the regular one, if it is still in combat. Each is a separate dealing of damage, so abilities that care about damage being dealt happen each time.', r: ['702.4b', '510.4'] },
+    { t: 'Lifelink', k: [['lifelink*']], p: 0, a: 'Lifelink is not a triggered ability and does not use the stack. The life is gained as part of the same event as the damage, so nobody can respond in between. It works for any damage the source deals, including damage to creatures and planeswalkers, and gains life equal to the damage actually dealt. Prevented damage gains no life.', r: ['120.3f', '702.15b'] },
+    { t: 'Deathtouch', k: [['deathtouch*']], p: 0, a: 'Any amount of damage greater than 0 from a deathtouch source destroys a creature with toughness greater than 0, as a state-based action. Indestructible and regeneration stop this. If the damage is prevented, nothing happens.', r: ['702.2b', '704.5h'] },
+    { t: 'Indestructible', k: [['indestructible*']], a: 'Indestructible permanents are not destroyed by lethal damage, deathtouch, or effects that say destroy. They still leave the battlefield to things that are not destruction: toughness 0 or less (for example from -X/-X), sacrifice, exile, the legend rule, or being returned to a hand or library.', r: ['702.12b', '704.5f', '701.8', '701.21', '704.5j'] },
+    { t: 'Regeneration', k: [['regenerat*']], a: 'Regenerating creates a shield. The next time that permanent would be destroyed, it is instead tapped, removed from combat and has all damage removed from it. The shield has to exist before the destruction happens, so it is activated in response. It does not help against sacrifice, exile, toughness 0 or less, or effects that say it can\'t be regenerated.', r: ['701.19', '704.5f', '701.8'] },
+    { t: 'Playing a land and responses', k: [['land*'], ['play*'], ['respon*', 'counter*', 'stack']], a: 'Playing a land is a special action, not a spell. It does not use the stack, so nobody can respond to it or counter it. Abilities that trigger when the land enters do use the stack and can be responded to.', r: ['116.2a', '116.1', '305.1'] },
+    { t: 'Mana abilities', k: [['mana ability', 'mana abilities', 'tap for mana', 'tapping for mana'], ['respon*', 'counter*', 'stack', 'target*']], a: 'Activated mana abilities do not use the stack. They can\'t be targeted, countered or responded to, and they can be activated whenever a player has priority or is paying a cost that asks for mana.', r: ['605.3a', '605.3b'] },
+    { t: 'How the stack and priority work', k: [['stack', 'priority', 'in response', 'respon*']], p: -1, a: 'Spells and abilities (except mana abilities and special actions) go on the stack. They resolve last in, first out: when all players pass in succession, the top object resolves; if the stack is empty, the step or phase ends. After something resolves, or after a player adds something to the stack, the active player gets priority again.', r: ['117.4', '405.5', '117.3c'] },
+    { t: 'Casting instants and flash', k: [['instant*', 'flash*'], ['when', 'during', 'cast*', 'timing']], p: -1, a: 'A player may cast an instant spell, or any spell with flash, any time they have priority, including on an opponent\'s turn and in response to other spells.', r: ['117.1a', '702.8'] },
+    { t: 'State-based actions', k: [['state-based', 'state based', 'sba', 'sbas']], a: 'State-based actions do not use the stack and can\'t be responded to. The game checks them whenever a player would receive priority, performs all that apply at the same time, and repeats until none apply. Only then are triggered abilities put on the stack.', r: ['704.3', '704.5a'] },
+    { t: 'The legend rule', k: [['legend*']], a: 'If a player controls two or more legendary permanents with the same name, that player chooses one and puts the rest into their graveyard. It does not destroy them, so indestructible doesn\'t help. Permanents controlled by different players don\'t trigger it.', r: ['704.5j'] },
+    { t: '+1/+1 and -1/-1 counters', k: [['+1/+1', '-1/-1', 'counters']], p: -1, a: 'If a permanent has both a +1/+1 counter and a -1/-1 counter, the game removes the same number of each (as many as the smaller pile) as a state-based action.', r: ['704.5q'] },
+    { t: 'Tokens that leave the battlefield', k: [['token*'], ['graveyard', 'exile*', 'hand', 'die', 'dies', 'leav*', 'bounce*', 'return*']], a: 'A token that leaves the battlefield does go to the new zone for a moment, so leaves-the-battlefield and dies triggers still happen. Then, as a state-based action, it ceases to exist. It can\'t come back to the battlefield or be cast from that zone.', r: ['111.7', '704.5d', '603.10a'] },
+    { t: 'Dies and leaves-the-battlefield abilities', k: [['dies', 'die', 'leaves the battlefield', 'leave the battlefield', 'leaving the battlefield'], ['trigger*', 'ability', 'abilities', 'power', 'counters', 'equipment', 'last known']], a: 'Leaves-the-battlefield and dies abilities look back in time. They use the permanent as it last existed on the battlefield: its power, toughness, counters, attachments and controller, not the card that ends up in the graveyard.', r: ['603.10a'] },
+    { t: 'Summoning sickness and haste', k: [['summoning*', 'haste*']], a: 'A creature can\'t attack, and can\'t use abilities with the tap or untap symbol in their cost, unless its controller has controlled it continuously since their most recent turn began. Haste removes that restriction.', r: ['302.6', '702.10a'] },
+    { t: 'Hexproof', k: [['hexproof*']], a: 'Hexproof on a permanent means opponents\' spells and abilities can\'t target it. Its controller can still target it, and effects that don\'t target, such as a sweeper that destroys all creatures, affect it normally.', r: ['702.11b'] },
+    { t: 'Shroud', k: [['shroud*']], a: 'A permanent or player with shroud can\'t be the target of any spell or ability, including ones its own controller controls. Effects that don\'t target still affect it.', r: ['702.18'] },
+    { t: 'Protection', k: [['protection', 'protected', 'pro-']], a: 'Protection from a quality stops, for anything with that quality: Damage (it is prevented), Enchanting/Equipping/Fortifying, Blocking (the creature can\'t be blocked by such creatures) and Targeting. Remember it as DEBT. It does not stop effects that don\'t target, such as sweepers.', r: ['702.16'] },
+    { t: 'Flying and reach', k: [['flying', 'reach']], a: 'A creature with flying can\'t be blocked except by creatures with flying or reach. A creature with reach can block creatures with flying, and can also block creatures without it.', r: ['702.9b', '702.17'] },
+    { t: 'Menace', k: [['menace*']], a: 'A creature with menace can\'t be blocked except by two or more creatures. One blocker is not enough, and both blockers have to be declared together.', r: ['702.111'] },
+    { t: 'Vigilance', k: [['vigilance']], a: 'Attacking does not cause a creature with vigilance to tap, so it can still block on the opponent\'s turn and use tap abilities after attacking. It still can\'t attack or use tap abilities if summoning sick.', r: ['702.20', '302.6'] },
+    { t: 'Ward', k: [['ward']], a: 'Whenever a permanent with ward becomes the target of a spell or ability an opponent controls, that spell or ability is countered unless its controller pays the ward cost. It triggers and uses the stack, so it can be responded to.', r: ['702.21'] },
+    { t: 'Split second', k: [['split second', 'split-second']], a: 'While a spell with split second is on the stack, players can\'t cast spells or activate abilities that aren\'t mana abilities. They can still activate mana abilities and take special actions, and triggered abilities still trigger and go on the stack.', r: ['702.61'] },
+    { t: 'Several replacement effects at once', k: [['replacement*'], ['two', 'multiple', 'both', 'order', 'which', 'several']], a: 'If two or more replacement or prevention effects would change the same event, the affected player (or the controller of the affected object) chooses which to apply first, except self-replacement effects, which go first. After one is applied, the rest are checked again. A replaced event never happens, so triggers for the original event don\'t trigger.', r: ['616.1', '616.1a', '614.6'] },
+    { t: 'Layers', k: [['layer*', 'timestamp*']], a: 'Continuous effects are applied in layers: copy effects, then control, text, types, colors, abilities, and power/toughness last (which has its own sublayers). Within a layer, effects are applied in timestamp order (oldest first), with exceptions for dependencies.', r: ['613.1', '613.7'] },
+    { t: 'Copying a permanent', k: [['clone*', 'copy', 'copies', 'copying']], a: 'A copy gets the copiable values of the original: what is printed on it plus other copy effects that applied. It does not copy counters, damage, auras or equipment attached to it, or changes from effects that aren\'t copy effects.', r: ['707.2'] },
+    { t: 'Damage prevention', k: [['prevent*']], a: 'Prevented damage is not dealt, so nothing that depends on damage being dealt happens: no life from lifelink, no deathtouch destruction, no poison or -1/-1 counters from infect or wither. Preventing damage doesn\'t stop life loss or paying life.', r: ['615.1', '120.3'] },
+    { t: 'Damage versus losing life', k: [['lose life', 'life loss', 'pay life', 'paying life', 'lose*'], ['damage', 'lifelink*', 'prevent*']], a: 'Losing life is not damage. Damage prevention, lifelink, deathtouch and protection don\'t apply to it. Damage to a player (without infect) does cause them to lose that much life.', r: ['119.3', '120.3a'] },
+    { t: 'Infect and wither', k: [['infect*', 'wither*']], a: 'Infect deals damage to creatures as -1/-1 counters and to players as poison counters. Wither deals damage to creatures as -1/-1 counters but damages players normally. Those -1/-1 counters stay permanently; they are not removed at end of turn.', r: ['120.3', '702.90', '702.80'] },
+    { t: 'Destroy, exile and sacrifice', k: [['destroy*', 'exile*', 'sacrific*'], ['difference', 'differ', 'versus', 'vs', 'indestructible', 'regenerat*']], a: 'Destroy moves a permanent from the battlefield to its owner\'s graveyard and can be stopped by indestructible or regeneration. Exile moves it to exile. Sacrificing is done by the controller, doesn\'t target, and can\'t be stopped by indestructible, regeneration or protection.', r: ['701.8', '701.13', '701.21'] },
+    { t: 'A target is gone when the spell resolves', k: [['target*', 'fizzle*'], ['illegal', 'fizzle*', 'gone', 'removed', 'no longer']], a: 'When a spell or ability resolves, it checks whether its targets are still legal. If all its targets are illegal, it doesn\'t resolve and does nothing. If some are still legal, it does as much as it can to the legal ones.', r: ['608.2b'] },
+    { t: 'Creatures leaving combat', k: [['combat'], ['remov*', 'leav*', 'dies', 'exile*', 'flicker*', 'bounce*']], p: -1, a: 'A permanent that leaves the battlefield, changes controller, or phases out is removed from combat. It stops being an attacking or blocking creature and deals no combat damage.', r: ['506.4'] },
+    { t: 'Combat damage is simultaneous', k: [['combat damage'], ['simultaneous*', 'same time', 'trade*', 'both']], a: 'All combat damage that has been assigned is dealt at the same time. Creatures that block each other can kill each other, and no abilities can be activated between assigning and dealing damage. The only exception is first strike and double strike, which add an earlier damage step.', r: ['510.2', '510.4'] },
+    { t: 'Commander tax', k: [['tax', 'commander tax', 'cost more', 'costs more']], a: 'A commander cast from the command zone costs {2} more for each previous time its owner has cast it from the command zone this game. The tax only counts casts from the command zone.', r: ['903.8'] },
+    { t: 'Commander damage', k: [['commander damage', '21 damage', '21 combat']], a: 'A player who has been dealt 21 or more combat damage by the same commander over the course of the game loses the game. Only combat damage counts, and it is tracked per commander.', r: ['903.10a'] },
+    { t: 'Commander going to another zone', k: [['commander*'], ['graveyard', 'exile*', 'command zone', 'dies', 'hand', 'library', 'die']], a: 'If a commander would be put into its owner\'s hand or library from anywhere, its owner may put it into the command zone instead. If it is in a graveyard or in exile and was put there since state-based actions were last checked, its owner may put it into the command zone.', r: ['903.9a', '903.9b'] },
+    { t: 'Color identity', k: [['color identity', 'colour identity']], a: 'The Commander variant uses color identity, which includes colors in mana symbols in the rules text as well as the mana cost, to decide which cards can be in a deck with a given commander.', r: ['903.4'] },
+    { t: 'Life total at 0 or less', k: [['0 life', 'zero life', 'no life', 'life total']], p: -1, a: 'A player with 0 or less life loses the game as a state-based action the next time one is checked.', r: ['704.5a'] }
+  ];
+  function crPrepared(text) {
+    const s = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9+\/\- ]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    const has = w => w.endsWith('*') ? s.includes(' ' + w.slice(0, -1)) : (s.includes(' ' + w + ' ') || s.includes(' ' + w + 's ') || s.includes(' ' + w + 'es '));
+    const hits = PREP.filter(e => e.k.every(g => g.some(has)));
+    hits.sort((a, b) => b.k.length - a.k.length || (b.p || 0) - (a.p || 0));
+    const top = hits.filter(e => e.p !== -1 || hits.every(x => x.p === -1));
+    return top.slice(0, 3);
+  }
+
   /* Offline "judge": no AI. Finds the cards, glossary terms and rules a question touches and lays them out with tappable rule numbers. */
   const crClip = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
   function crCardsIn(q) {
@@ -1012,13 +1070,18 @@ footer a{color:inherit}
     }
     return found.slice(0, 4);
   }
-  function crLocalAnswer(q, extra) {
+  function crLocalAnswer(q, extra, cs, rtxt) {
     const R = crCore, out = [], used = new Set();
-    const cs = crCardsIn(q + ' ' + extra);
+    const prep = crPrepared(q + ' ' + extra + ' ' + cs.map(c => c.k).join(' '));
+    if (prep.length) {
+      out.push('PREPARED RULINGS (for common situations; they assume no other effect changes things)');
+      for (const e of prep) out.push(e.t + '\n' + e.a + '\nRules: ' + e.r.join(', '));
+    }
     if (cs.length) {
       out.push('CARDS (from this app\'s card list)');
       for (const c of cs) out.push(c.n + (c.mc ? '  ' + c.mc : '') + '\n' + c.t + (c.pt ? '  ' + c.pt : '') + '\n' + c.o + '\nLegal in this format: ' + (c.l === 'legal' ? 'yes' : 'no (' + legLabel(c) + ')'));
     }
+    if (rtxt) out.push(rtxt);
     // glossary terms: whole words or word pairs from the question, plus keywords on the cards
     const words = norm(q + ' ' + extra + ' ' + cs.map(c => c.k + ' ' + c.o).join(' ')).replace(/[^a-z0-9' \-]/g, ' ').split(/\s+/).filter(Boolean);
     const terms = new Map();
@@ -1036,14 +1099,28 @@ footer a{color:inherit}
     for (const id of cited.slice(0, 3)) for (const r of R.family(id).slice(0, 5)) if (!used.has(r.id)) { used.add(r.id); rules.push(r); }
     for (const r of R.search(q + ' ' + extra, 8)) if (!used.has(r.id)) { used.add(r.id); rules.push(r); }
     if (rules.length) { out.push('RULES THAT LIKELY APPLY'); for (const r of rules.slice(0, 14)) out.push(r.id + '  ' + crClip(r.text, 600)); }
-    if (!cs.length && !gl.length && !rules.length) return 'I could not find anything in the rules for that. Try other words, a rule number, or a keyword like “trample”.';
-    return out.join('\n\n') + '\n\nThis is a lookup of the cards, terms and rules your question touches, not a ruling. It does not work through how they interact. Tap a rule number to read the full wording.';
+    if (!cs.length && !gl.length && !rules.length && !prep.length) return 'I could not find anything in the rules for that. Try other words, a rule number, or a keyword like “trample”.';
+    return out.join('\n\n') + '\n\n' + (prep.length ? 'Prepared rulings cover only the situation they describe. ' : 'This is a lookup of the cards, terms and rules your question touches, not a ruling, and it does not work through how they interact. ') + 'Tap a rule number to read the full wording. For anything else, ask a human judge.';
   }
-  function crAsk() {
+  async function crAsk() {
     const q = $('crQ').value.trim(); if (!q) return;
     crLastQ = q;
-    crBubble('user', q); crBubble('assistant', crLocalAnswer(q, $('crCards').value.trim()));
-    $('crExamples').hidden = true; $('crQ').value = '';
+    const extra = $('crCards').value.trim();
+    crBubble('user', q); $('crExamples').hidden = true; $('crQ').value = '';
+    const out = crBubble('assistant', 'Looking up the rules…');
+    const cs = crCardsIn(q + ' ' + extra);
+    let rtxt = '';
+    if (cs.length) {
+      const parts = [];
+      for (const c of cs) {
+        const list = await rulingsFor(c);
+        if (list && list.length) parts.push('OFFICIAL RULINGS: ' + c.n + '\n' + list.slice(0, 8).map(x => x.d + '  ' + crClip(x.t, 450)).join('\n'));
+        else if (list) parts.push('OFFICIAL RULINGS: ' + c.n + '\nNone.');
+        else parts.push('OFFICIAL RULINGS: ' + c.n + '\nCould not be loaded (offline?).');
+      }
+      rtxt = parts.join('\n\n');
+    }
+    crRich(out, crLocalAnswer(q, extra, cs, rtxt));
   }
   // Hands the question to the Magic Judges chat. Opens the tab first (a tap is required for that), then copies the text.
   function crHuman() {
@@ -1674,6 +1751,48 @@ footer a{color:inherit}
     // Allowed here: lead with why this format allows it, then why Commander bans it.
     return '<b>Why this format allows it</b>' + esc(status) + (why ? '<ul>' + li(why.pts) + '</ul><p>The strongest objection</p><ul>' + li([why.weak]) + '</ul>' : '') + '<hr>' + banned;
   }
+  /* ---------- official card rulings (Scryfall: Wizards' rulings plus Scryfall notes) ---------- */
+  const rulingsMem = new Map();
+  let rulingsStore = null;
+  const RULINGS_TTL = 30 * 24 * 3600 * 1000;
+  // Returns [{s: source, d: date, t: text}], or null if they could not be loaded and none are saved.
+  async function rulingsFor(c) {
+    const hit = rulingsMem.get(c.i); if (hit && Date.now() - hit.at < RULINGS_TTL) return hit.list;
+    if (!rulingsStore) { try { rulingsStore = (await kvGet('rulings')) || {}; } catch (e) { rulingsStore = {}; } }
+    const st = rulingsStore[c.i];
+    if (st && Date.now() - st[0] < RULINGS_TTL) { rulingsMem.set(c.i, { at: st[0], list: st[1] }); return st[1]; }
+    const p = pr(c), m = /\/card\/([^/]+)\/([^/?#]+)/.exec(p && p.u || '');
+    if (!m) return st ? st[1] : null;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+      await pace();
+      const r = await fetch('https://api.scryfall.com/cards/' + m[1] + '/' + m[2] + '/rulings', { signal: ctl.signal, headers: { Accept: 'application/json' } });
+      if (!r.ok) return st ? st[1] : null;
+      const j = await r.json();
+      const list = (j.data || []).map(x => ({ s: x.source, d: x.published_at, t: x.comment }));
+      rulingsMem.set(c.i, { at: Date.now(), list });
+      rulingsStore[c.i] = [Date.now(), list];
+      kvPut([['rulings', rulingsStore]]).catch(() => { /* storage full or unavailable: still shown this session */ });
+      return list;
+    } catch (e) { return st ? st[1] : null; } finally { clearTimeout(timer); }
+  }
+  function renderRulings(c) {
+    el.vwRulings.hidden = false;
+    el.vwRulings.innerHTML = '<details><summary>Official rulings</summary><div class="rul-body status">Loading…</div></details>';
+    const det = el.vwRulings.firstChild;
+    det.addEventListener('toggle', async function once() {
+      if (!det.open) return;
+      det.removeEventListener('toggle', once);
+      const list = await rulingsFor(c);
+      if (viewing !== c) return;
+      const body = det.querySelector('.rul-body');
+      body.classList.remove('status');
+      if (!list) { body.classList.add('status'); body.textContent = 'Rulings could not be loaded. Check your connection and reopen the card.'; return; }
+      if (!list.length) { body.classList.add('status'); body.textContent = 'There are no official rulings for this card.'; return; }
+      body.innerHTML = list.map(x => '<div class="rul"><span class="rd">' + esc(x.d) + ' · ' + (x.s === 'wotc' ? 'Wizards of the Coast' : 'Scryfall note') + '</span><br>' + syms(x.t) + '</div>').join('');
+    });
+  }
+
   function openViewer(c) {
     if (!c) return;
     viewing = c;
@@ -1691,6 +1810,7 @@ footer a{color:inherit}
     el.vwFacts.textContent = ['Mana value ' + c.cmc, printLabel(c, p), (c.ex ? 'Unbanned in this format' : 'Commander: ' + legLabel(c)), isGc(c) ? 'Game Changer' : ''].filter(Boolean).join(' · ');
     el.vwLink.hidden = !p.u; if (p.u) el.vwLink.href = p.u;
     const why = banWhyHtml(c); el.vwWhy.hidden = !why; el.vwWhy.innerHTML = why;
+    renderRulings(c);
     el.viewer.hidden = false; document.body.style.overflow = 'hidden';
   }
   function closeViewer() {
