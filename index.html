@@ -274,6 +274,8 @@ footer a{color:inherit}
 .cr-dlg::backdrop{background:rgba(0,0,0,.5)}
 .vw-why .rul{margin:8px 0;color:var(--fg)}.vw-why .rd{color:var(--muted);font-size:.78rem}.vw-why summary{cursor:pointer;font-weight:600}
 .detail .vw-why{width:min(100%,520px)}
+#judgeFrame{flex:1;min-height:0;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+.cr-row a.ghost{text-decoration:none;display:inline-block}
 </style>
 </head>
 <body>
@@ -508,7 +510,7 @@ footer a{color:inherit}
         </details>
         <div class="cr-row"><button class="btn" id="crSend" type="button">Look up rules</button><button id="crReset" class="ghost" type="button">New question</button></div>
         <div class="cr-row"><button id="crHuman" class="btn alt" type="button">Ask a human judge</button></div>
-        <p class="status">For a ruling on how cards interact, this opens the Magic Judges rules chat (chat.magicjudges.org/mtgrules) in a new tab, where volunteers answer live. Your question and card text are copied first, so you can paste them in. That chat is run by Magic Judges, not by Wizards of the Coast.</p>
+        <p class="status">For a ruling on how cards interact, this opens the Magic Judges rules chat (#magicjudges-rules on Libera.Chat) inside the app, where volunteers answer live. Your question is copied first, so you can paste it in. That chat is run by Magic Judges, not by Wizards of the Coast.</p>
         <p class="credit">Not a certified judge. Tap a rule number to check the wording. At events, the Head Judge decides. Tournament penalties and ban lists are not in the Comprehensive Rules.</p>
       </section>
       <section id="crFind" class="cr-sec" hidden>
@@ -518,6 +520,15 @@ footer a{color:inherit}
       <div><button id="crSwap" class="ghost" type="button">Load a different rules file</button></div>
     </div>
   </div>
+</div>
+<div id="judgeSheet" class="sheet" role="dialog" aria-modal="true" aria-label="Ask a human judge" hidden>
+  <div class="sheet-bar">
+    <h2 class="sg-title">Ask a human judge</h2>
+    <button id="judgeClose" class="ghost" type="button">Close</button>
+  </div>
+  <p class="status">Live chat with volunteer judges in #magicjudges-rules on Libera.Chat, using Libera.Chat's own web client. Your question was copied, so paste it in once you're connected. Answers can take a couple of minutes. Everything you type is public. Type !cardname to have the bot show a card.</p>
+  <div class="cr-row"><button id="judgeCopy" class="btn alt" type="button">Copy question again</button><a class="ghost" href="https://web.libera.chat/gamja/?nick=Guest#magicjudges-rules" target="_blank" rel="noopener">Open in its own tab</a><a class="ghost" href="https://chat.magicjudges.org/mtgrules/" target="_blank" rel="noopener">Magic Judges page</a></div>
+  <iframe id="judgeFrame" title="Magic Judges rules chat on Libera.Chat" referrerpolicy="no-referrer"></iframe>
 </div>
 <dialog id="crDlg" class="cr-dlg"><div id="crDlgBody"></div><form method="dialog"><button class="btn alt">Close</button></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -823,7 +834,7 @@ footer a{color:inherit}
     } finally { el.fbSend.disabled = false; }
   }
   /* ---------- update checks: app version, Scryfall data, and what changed ---------- */
-  const APP_VER = 'prem15-v64'; // keep in step with VERSION in sw.js
+  const APP_VER = 'prem15-v65'; // keep in step with VERSION in sw.js
   const DATA_VER = 1;            // raise when a release needs fields the saved card list lacks
   const STALE_MS = 7 * 864e5, SNOOZE_MS = 3 * 864e5, CHECK_EVERY = 6 * 36e5;
   let swReg = null, pendingApp = false, pendingData = null, barDismissed = false;
@@ -1123,14 +1134,25 @@ footer a{color:inherit}
     }
     crRich(out, crLocalAnswer(q, extra, cs, rtxt));
   }
-  // Hands the question to the Magic Judges chat. Opens the tab first (a tap is required for that), then copies the text.
-  function crHuman() {
+  // Opens the Libera.Chat web client (Libera's documented embeddable client) on #magicjudges-rules, where the Magic Judges answer rules questions.
+  // The question goes on one line, because every line of a pasted message is sent to the channel separately.
+  const JUDGE_URL = 'https://web.libera.chat/gamja/?nick=Guest#magicjudges-rules';
+  let judgeText = '';
+  function crQuestionLine() {
     const q = $('crQ').value.trim() || crLastQ, extra = $('crCards').value.trim(), fmt = $('crFormat').value.trim();
-    const cs = crCardsIn(q + ' ' + extra);
-    const text = (q || '(your question)') + (fmt ? '\n\nFormat: ' + fmt : '') + (cs.length ? '\n\n' + cs.map(c => c.n + ': ' + c.o).join('\n') : '') + (extra ? '\n\nCard text:\n' + extra : '');
-    window.open('https://chat.magicjudges.org/mtgrules/', '_blank', 'noopener');
-    try { navigator.clipboard.writeText(text).then(() => toast('Question copied. Paste it into the chat.'), () => toast('Open the chat and type your question.')); } catch (e) { toast('Open the chat and type your question.'); }
+    return ((q || '') + (fmt ? ' (Format: ' + fmt + ')' : '') + (extra ? ' Card text: ' + extra : '')).replace(/\s+/g, ' ').trim();
   }
+  function judgeCopy() {
+    try { navigator.clipboard.writeText(judgeText).then(() => toast('Question copied. Paste it into the chat.'), () => toast('Could not copy. Type your question in the chat.')); } catch (e) { toast('Could not copy. Type your question in the chat.'); }
+  }
+  function crHuman() {
+    judgeText = crQuestionLine();
+    if (judgeText) judgeCopy();
+    const f = $('judgeFrame');
+    if (!f.getAttribute('src')) f.src = JUDGE_URL;   // loaded once, so the connection survives closing the sheet
+    $('judgeSheet').hidden = false; document.body.style.overflow = 'hidden';
+  }
+  function closeJudge() { $('judgeSheet').hidden = true; document.body.style.overflow = $('rulesSheet').hidden ? '' : 'hidden'; }
   function crSearchUi() {
     const q = $('crS').value.trim(), box = $('crResults'); box.textContent = '';
     if (q.length < 3) return;
@@ -1163,6 +1185,8 @@ footer a{color:inherit}
     $('crSwap').addEventListener('click', () => { crReady = false; crRenderStatus(); });
     $('crSend').addEventListener('click', crAsk);
     $('crHuman').addEventListener('click', crHuman);
+    $('judgeClose').addEventListener('click', closeJudge);
+    $('judgeCopy').addEventListener('click', () => { judgeText = crQuestionLine() || judgeText; judgeCopy(); });
     $('crReset').addEventListener('click', () => { $('crLog').textContent = ''; $('crQ').value = ''; $('crCards').value = ''; $('crExamples').hidden = false; crLastQ = ''; });
     $('crS').addEventListener('input', crSearchUi);
     $('crTabs').addEventListener('click', e => {
@@ -2963,7 +2987,7 @@ footer a{color:inherit}
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if ($('crDlg').open) return;
-      if (!$('rulesSheet').hidden) closeRules(); else if (!el.fbSheet.hidden) closeFeedback(); else if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
+      if (!$('judgeSheet').hidden) closeJudge(); else if (!$('rulesSheet').hidden) closeRules(); else if (!el.fbSheet.hidden) closeFeedback(); else if (!el.viewer.hidden) closeViewer(); else if (!el.prSheet.hidden) closePrints(); else if (!el.sugg.hidden) closeSugg(); else if (!el.picker.hidden) closePicker(); else if (!el.deckSheet.hidden) closeDeck();
     });
     el.deckBtn.addEventListener('click', openDeck);
     el.deckClose.addEventListener('click', closeDeck);

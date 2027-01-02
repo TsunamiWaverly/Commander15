@@ -247,3 +247,10 @@ The deck lives in the part of the link after the `#`, which browsers never send 
 ## v64: Rulings in the expanded result row
 
 - The "Official rulings" drop-down now also appears in the expanded view of a search result (tap a card row), below "View on Scryfall". It loads only when opened, and shares the same 30-day saved copy as the card viewer.
+
+## v65: Human judges inside the app (Libera.Chat)
+
+- **Ask a human judge** now opens a sheet with Libera.Chat's own web client (Gamja) joined to **#magicjudges-rules**, the Magic Judges rules channel, using the embed method Libera documents at libera.chat/guides/webchat. Your question is copied first, on one line, so it can be pasted in as a single message.
+- The sheet also has "Copy question again", "Open in its own tab" (the same Libera client) and a link to the Magic Judges page (chat.magicjudges.org/mtgrules).
+- The frame loads once per session, so the connection stays alive while the sheet is closed.
+- Chat messages are public and go straight to Libera.Chat; the app never sees them.
